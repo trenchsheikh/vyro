@@ -1,4 +1,4 @@
-# VYRO — Meet beyond borders.
+# Veyro — Meet beyond borders.
 
 One-to-one video and text chat with React, Vite and Supabase Auth/Postgres.
 
@@ -16,7 +16,7 @@ Without Supabase settings, open #chat, select a country, enable the camera and m
 
 ## Backend setup
 
-1. Create a separate Supabase project in a dedicated VYRO organization, ideally London (`eu-west-2`).
+1. Create a separate Supabase project in a dedicated Veyro organization, ideally London (`eu-west-2`).
 2. Apply the SQL migration in `supabase/migrations` to the new project (SQL editor or Supabase CLI linked to that project). **Never apply it to an existing unrelated database.**
 3. Copy the project's API URL and publishable key into `.env.local`:
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. These are public browser settings; do not use the secret or service-role key.
@@ -69,6 +69,6 @@ The homepage uses a full-resolution WebP copy of the approved global landmark ar
 
 ## Video deployment
 
-Apply the bundled initial schema to a fresh VYRO database. The new match columns and signal and relay RPC actions are required. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY on Vercel. Add Cloudflare Realtime TURN_KEY_ID and TURN_KEY_API_TOKEN as server-only environment variables. Redeploy. Never prefix TURN secrets with VITE_.
+Apply the bundled initial schema to a fresh Veyro database. The new match columns and signal and relay RPC actions are required. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY on Vercel. Add Cloudflare Realtime TURN_KEY_ID and TURN_KEY_API_TOKEN as server-only environment variables. Redeploy. Never prefix TURN secrets with VITE_.
 
 The client requires a relay for matched calls. The Vercel /api/turn function verifies the user's match via Supabase before issuing time-limited credentials. Calls fail closed without the relay. Keep a usage budget on the provider. Test two verified accounts across Wi-Fi and cellular including audio playback, denial, disconnects, Next, End and reporting. Two-tab playback is a separate local demo.

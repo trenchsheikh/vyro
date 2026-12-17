@@ -32,7 +32,7 @@ export default function Chat({profile,user,openAuth,refresh}){
   setBusy(true);warn('')
   try{
    let shared
-   try{if(invite)shared=window.opener?.['vyroPreview_'+invite]}catch{}
+   try{if(invite)shared=window.opener?.['veyroPreview_'+invite]}catch{}
    const stream=shared?.active?shared.clone():await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:{echoCancellation:true}})
    if(id!==generation.current){stream.getTracks().forEach(t=>t.stop());return}
    self.current.srcObject=media.current=stream
@@ -72,10 +72,10 @@ export default function Chat({profile,user,openAuth,refresh}){
   if(invite)history.replaceState(null,'','#chat');
  }
  function preview(s){
-  const token=invite||crypto.randomUUID();const ch=s.channel=new BroadcastChannel('vyro-'+token);
+  const token=invite||crypto.randomUUID();const ch=s.channel=new BroadcastChannel('veyro-'+token);
   // A preview is two windows of this origin on the same device.
   // Hand off the existing stream to avoid opening the hardware twice.
-  s.key='vyroPreview_'+token
+  s.key='veyroPreview_'+token
   window[s.key]=media.current
   ch.onmessage=({data})=>{
    if(session.current!==s)return;

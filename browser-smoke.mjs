@@ -4,7 +4,7 @@ try{
  const page=await b.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const url=process.env.TEST_URL||'http://127.0.0.1:5173';
- await page.goto(url);await page.getByRole('heading',{name:/Meet people.*worldwide/i}).waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(250);await page.screenshot({path:'/tmp/vyro-desktop.png',fullPage:true});
+ await page.goto(url);await page.getByRole('heading',{name:/Meet people.*worldwide/i}).waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(250);await page.screenshot({path:'/tmp/veyro-desktop.png',fullPage:true});
  const greeting=page.getByRole('button',{name:'Show another greeting'});
  await greeting.click();assert.match(await greeting.innerText(),/Hola/);
  await page.getByRole('button',{name:'Another question'}).click();

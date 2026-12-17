@@ -187,3 +187,4 @@ html:has(.room),body:has(.room){overflow:hidden;overscroll-behavior:none}
 .room .desk .welcome h1{font-weight:700}
 @media(max-width:760px),(max-height:500px){.screen:first-child .standby svg{width:42px;height:42px;padding:9px;border-radius:15px}.screen:first-child .standby:before{font-size:14px}}
 @media(min-width:761px) and (max-width:910px){.intro .start .btn{padding-inline:9px;font-size:13px;gap:5px}.intro .start{gap:6px}}
+.logo{gap:8px;letter-spacing:-.045em;font-weight:800}.logo img{border-radius:50%;box-shadow:0 0 12px #921bff45}.logo span{padding-bottom:3px}@media(max-width:380px){.nav .logo{gap:5px;font-size:1.12rem}}
