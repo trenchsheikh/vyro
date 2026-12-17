@@ -65,4 +65,4 @@ Run npm test for PGlite and matching tests. Run npm run test:browser against the
 - UK legal/safety/privacy and subscription review; finalize operator identity and policies. The included legal pages are drafts, not approved legal guidance.
 - Private verified adult beta, real-device QA, load testing, observability and incident response before public release.
 
-The original rooftop illustration in public/rooftop.webp was generated with ImageGen for the VYRO hero. The character is illustrative.
+The homepage uses a full-resolution WebP copy of the approved global landmark artwork.

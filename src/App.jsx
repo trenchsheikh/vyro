@@ -22,8 +22,13 @@ function Home(){
  const [hello,say]=useState(0),[topic,choose]=useState(0);
  function move(e){if(e.pointerType!=='mouse')return;const el=e.currentTarget;el.style.setProperty('--dx',(e.clientX/innerWidth-.5)*14+'px');el.style.setProperty('--dy',(e.clientY/innerHeight-.5)*10+'px')}
  return <><section className="scene" onPointerMove={move}>
- <div className="sky" aria-hidden="true"/>
- <button className="greeting" aria-label="Show another greeting" title="Try another greeting" onClick={()=>say((hello+1)%greetings.length)}><span aria-live="polite" key={hello}>{greetings[hello]}</span></button>
+ <div className="atlas">
+ <div className="network">
+ <img src="/world.webp" width="1774" height="887" fetchPriority="high" alt="Landmarks in the US, Brazil, the UAE, Japan and Italy connected by glowing chat signals"/>
+ {[[23.8,62.2],[35,44],[50.6,36.5],[65.9,44],[76.9,62.4]].map(([x,y],i)=>
+ <i key={x} aria-hidden="true" style={{left:x+'%',top:y+'%',animationDelay:(i*.85)+'s'}}/> )}
+ </div>
+ <button className="greeting" aria-label="Show another greeting" title="Try another greeting" onClick={()=>say((hello+1)%greetings.length)}><span aria-live="polite" key={hello}>{greetings[hello]}</span></button></div>
  <div className="intro"><h1>Meet people<br/><em>worldwide.</em></h1>
  <p>Free one-to-one text chats with people around the world. See where a simple hello takes you.</p>
  <div className="start"><Button onClick={()=>go('chat')}><MessageCircle fill="currentColor" size={21}/>Start chatting</Button><Button secondary onClick={()=>go('premium')}><Diamond size={20}/>Premium</Button></div>
