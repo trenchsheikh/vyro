@@ -1,0 +1,35 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {PGlite} from '@electric-sql/pglite';import {readFile,readdir} from 'node:fs/promises';
+const ids=['00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004'];
+test('migration: auth, verification, entitlement, pairing, signalling, reporting and moderation',async()=>{
+const db=new PGlite(); await db.exec("create role anon; create role authenticated; create schema auth; create table auth.users (id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;");
+const migration=(await readdir('supabase/migrations')).find(x=>x.endsWith('_vyro_core.sql'));
+await db.exec(await readFile('supabase/migrations/'+migration,'utf8'));
+for(const id of ids)await db.query('insert into auth.users values($1)',[id]);
+async function call(id,action,payload={}){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated');try{return (await db.query('select public.vyro($1,$2::jsonb) as data',[action,JSON.stringify(payload)])).rows[0].data;}finally{await db.exec('reset role');}}
+for(let i=0;i<ids.length;i++)await call(ids[i],'save_profile',{display_name:'Tester '+i,country:i===1?'US':'GB',language:'English',adult:true});
+await assert.rejects(call(ids[0],'queue'),/verification/);
+await db.query('update vyro_private.profiles set age_verified_at=now() where user_id in ($1,$2,$3)',ids.slice(0,3));
+await assert.rejects(call(ids[0],'queue',{pref_kind:'country',pref_value:'US'}),/Premium/);
+await db.query("insert into vyro_private.entitlements(user_id,active_until,provider) values($1,now()+interval '1 day','test')",[ids[0]]);
+await assert.equal((await call(ids[0],'queue',{pref_kind:'country',pref_value:'US'})).state,'searching');
+await assert.equal((await call(ids[2],'queue')).state,'searching');
+const match=await call(ids[1],'queue');
+assert.equal(match.state,'matched');assert.equal(match.peer.country,'GB');
+const first=await call(ids[0],'poll');assert.equal(first.match_id,match.match_id);
+await call(ids[1],'signal',{match_id:match.match_id,kind:'offer',body:{type:'offer',sdp:'test'}});
+assert.equal((await call(ids[0],'poll')).signals[0].kind,'offer');
+await assert.rejects(call(ids[2],'signal',{match_id:match.match_id,kind:'offer',body:{}}),/ended/);
+await call(ids[0],'report',{match_id:match.match_id,reason:'Harassment'});
+assert.equal((await call(ids[1],'poll')).state,'ended');
+await assert.rejects(call(ids[1],'admin_list'),/Moderators/);
+await db.query('insert into vyro_private.admins values($1)',[ids[3]]);
+const reports=(await call(ids[3],'admin_list')).reports;assert.equal(reports.length,1);
+await call(ids[3],'admin_review',{id:reports[0].id,status:'suspended'});
+await assert.rejects(call(ids[1],'queue'),/suspended/);
+await call(ids[1],'appeal',{details:'Please review my account.'});
+const appeals=(await call(ids[3],'admin_list')).appeals;
+await call(ids[3],'admin_appeal',{id:appeals[0].id,decision:'reinstated'});
+assert.equal((await call(ids[1],'profile')).profile.suspended,false);
+await db.exec('set role authenticated');await assert.rejects(db.query('select * from vyro_private.reports'),/permission denied/);await db.exec('reset role');
+await db.close();
+});

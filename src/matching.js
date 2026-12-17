@@ -1,0 +1,4 @@
+// Pure helpers shared by the room and tests.
+export function connectionLabel(state){return ({idle:'Ready to chat',searching:'Finding someone…',connecting:'Connecting…',connected:'Connected',ended:'Chat ended',error:'Connection issue'})[state]||state;}
+export function matchingPreference(kind,value,premium){return premium&&kind!=='worldwide'&&value?{pref_kind:kind,pref_value:value}:{pref_kind:'worldwide',pref_value:''};}
+export function mediaError(error){if(error?.name==='NotAllowedError'||error?.name==='PermissionDeniedError')return 'Camera or microphone access was declined. Allow access in your browser settings and try again.';if(error?.name==='NotFoundError')return 'No camera or microphone was found. Connect a device and try again.';return error?.message||'Unable to access your camera.';}
