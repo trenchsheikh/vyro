@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {PGlite} from '@electric-sql/pglite';import {readFile,readdir} from 'node:fs/promises';
 const ids=['00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004'];
-test('migration: auth, verification, entitlement, pairing, signalling, reporting and moderation',async()=>{
+test('migration: auth, verification, entitlement, pairing, text chat, reporting and moderation',async()=>{
 const db=new PGlite(); await db.exec("create role anon; create role authenticated; create schema auth; create table auth.users (id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;");
 const migration=(await readdir('supabase/migrations')).find(x=>x.endsWith('_vyro_core.sql'));
 await db.exec(await readFile('supabase/migrations/'+migration,'utf8'));
@@ -13,12 +13,12 @@ await assert.rejects(call(ids[0],'queue',{pref_kind:'country',pref_value:'US'}),
 await db.query("insert into vyro_private.entitlements(user_id,active_until,provider) values($1,now()+interval '1 day','test')",[ids[0]]);
 await assert.equal((await call(ids[0],'queue',{pref_kind:'country',pref_value:'US'})).state,'searching');
 await assert.equal((await call(ids[2],'queue')).state,'searching');
-const match=await call(ids[1],'queue');
+const match=await call(ids[1],'queue',{country:'US',gender:'Girl'});
 assert.equal(match.state,'matched');assert.equal(match.peer.country,'GB');
-const first=await call(ids[0],'poll');assert.equal(first.match_id,match.match_id);
-await call(ids[1],'signal',{match_id:match.match_id,kind:'offer',body:{type:'offer',sdp:'test'}});
-assert.equal((await call(ids[0],'poll')).signals[0].kind,'offer');
-await assert.rejects(call(ids[2],'signal',{match_id:match.match_id,kind:'offer',body:{}}),/ended/);
+const first=await call(ids[0],'poll');assert.equal(first.peer.gender,'Girl');assert.equal(first.match_id,match.match_id);
+await call(ids[1],'send',{match_id:match.match_id,body:'hello'});
+assert.equal((await call(ids[0],'poll')).messages[0].body,'hello');
+await assert.rejects(call(ids[2],'send',{match_id:match.match_id,body:'blocked'}),/ended/);
 await call(ids[0],'report',{match_id:match.match_id,reason:'Harassment'});
 assert.equal((await call(ids[1],'poll')).state,'ended');
 await assert.rejects(call(ids[1],'admin_list'),/Moderators/);

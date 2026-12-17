@@ -25,9 +25,11 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
     "@supabase/supabase-js": "2.120.1",
+    "flag-icons": "7.9.0",
     "lucide-react": "1.94.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "world-countries": "5.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
