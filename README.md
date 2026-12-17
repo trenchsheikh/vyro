@@ -1,6 +1,6 @@
 # VYRO — Meet beyond borders.
 
-One-to-one text chat with React, Vite and Supabase Auth/Postgres.
+One-to-one video and text chat with React, Vite and Supabase Auth/Postgres.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ npm test
 npm run build
 ```
 
-Without Supabase settings, open #chat and choose Preview in two tabs. Create a second profile in the new tab. BroadcastChannel connects only tabs in the same browser profile.
+Without Supabase settings, open #chat, select a country, enable the camera and microphone and choose Preview in two tabs. Create a second profile in the new tab. The two windows share local camera streams and mute playback to prevent feedback. This preview does not test TURN.
 
 ## Backend setup
 
@@ -66,3 +66,9 @@ Run npm test for PGlite and matching tests. Run npm run test:browser against the
 - Private verified adult beta, real-device QA, load testing, observability and incident response before public release.
 
 The homepage uses a full-resolution WebP copy of the approved global landmark artwork.
+
+## Video deployment
+
+Apply the bundled initial schema to a fresh VYRO database. The new match columns and signal and relay RPC actions are required. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY on Vercel. Add Cloudflare Realtime TURN_KEY_ID and TURN_KEY_API_TOKEN as server-only environment variables. Redeploy. Never prefix TURN secrets with VITE_.
+
+The client requires a relay for matched calls. The Vercel /api/turn function verifies the user's match via Supabase before issuing time-limited credentials. Calls fail closed without the relay. Keep a usage budget on the provider. Test two verified accounts across Wi-Fi and cellular including audio playback, denial, disconnects, Next, End and reporting. Two-tab playback is a separate local demo.

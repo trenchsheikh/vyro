@@ -35,6 +35,7 @@ create table vyro_private.matches (
   b_seen timestamptz not null default now(),
   ended_at timestamptz,
   ended_by uuid,
+  offer jsonb, answer jsonb,
   check(a<>b)
 );
 create index match_a on vyro_private.matches(a,created_at desc);
@@ -148,7 +149,7 @@ begin
      if payload->>'status'='suspended' then
        update vyro_private.profiles set suspended=true where user_id=target;
        delete from vyro_private.queue where user_id=target;
-       update vyro_private.matches set ended_at=now(),ended_by=u where ended_at is null and (a=target or b=target);
+       update vyro_private.matches set offer=null,answer=null,ended_at=now(),ended_by=u where ended_at is null and (a=target or b=target);
      end if;return jsonb_build_object('ok',true);
    end if;
  end if;
@@ -156,7 +157,7 @@ begin
  if action='leave' then
    perform pg_advisory_xact_lock(832719);
    delete from vyro_private.queue where user_id=u;
-   update vyro_private.matches set ended_at=now(),ended_by=u where ended_at is null and (a=u or b=u);
+   update vyro_private.matches set offer=null,answer=null,ended_at=now(),ended_by=u where ended_at is null and (a=u or b=u);
    return jsonb_build_object('ok',true);
  end if;
  if action in ('report','block') then
@@ -169,17 +170,32 @@ begin
      values(u,peer,m.id,payload->>'reason',coalesce(payload->>'details','')) on conflict(reporter,match_id) do nothing;
    end if;
    insert into vyro_private.blocks(blocker,blocked) values(u,peer) on conflict do nothing;
-   update vyro_private.matches set ended_at=now(),ended_by=u where id=m.id and ended_at is null;
+   update vyro_private.matches set offer=null,answer=null,ended_at=now(),ended_by=u where id=m.id and ended_at is null;
    delete from vyro_private.queue where user_id=u;
    return jsonb_build_object('ok',true);
  end if;
  if p.suspended then raise exception 'Account suspended'; end if;
  if p.age_verified_at is null then raise exception 'Adult verification is required before live matching. Contact VYRO support for beta access.'; end if;
- if action not in ('queue','poll','send') then raise exception 'Unknown action'; end if;
+ if action not in ('queue','poll','send','signal','relay') then raise exception 'Unknown action'; end if;
  -- Rate limit by minute per identity. Limits are conservative for ICE candidates.
  insert into vyro_private.rate_limits(user_id,action,bucket) values(u,action,date_trunc('minute',now()))
  on conflict on constraint rate_limits_pkey do update set count=vyro_private.rate_limits.count+1 returning count into cnt;
  if cnt>(case action when 'send' then 40 when 'poll' then 100 else 15 end) then raise exception 'Too many requests; wait a minute'; end if;
+ if action in ('relay','signal') then
+   mid:=(payload->>'match_id')::uuid;
+   select * into m from vyro_private.matches where id=mid and ended_at is null and (a=u or b=u)
+     and least(a_seen,b_seen)>now()-interval '25 seconds' for update;
+   if m.id is null then raise exception 'Conversation ended'; end if;
+   if action='signal' then
+     if (payload->'description'->>'type') is distinct from (case when m.a=u then 'offer' else 'answer' end)
+       or coalesce(length(payload->'description'->>'sdp'),0)<1 or octet_length((payload->'description')::text)>65536
+       then raise exception 'Invalid signal'; end if;
+     if m.a=u and m.offer is null then update vyro_private.matches set offer=payload->'description' where id=mid;
+     elsif m.b=u and m.answer is null and m.offer is not null then update vyro_private.matches set answer=payload->'description' where id=mid;
+     else raise exception 'Unexpected signal'; end if;
+   end if;
+   return jsonb_build_object('ok',true);
+ end if;
  if action='send' then
    mid:=(payload->>'match_id')::uuid;
    select * into m from vyro_private.matches where id=mid and ended_at is null and (a=u or b=u);
@@ -190,7 +206,7 @@ begin
  -- MVP serializes queue pairing to prevent duplicate matches in concurrent joins.
  perform pg_advisory_xact_lock(832719);
  delete from vyro_private.queue where touched_at<now()-interval '20 seconds';
- update vyro_private.matches set ended_at=now() where ended_at is null and (a_seen<now()-interval '25 seconds' or b_seen<now()-interval '25 seconds');
+ update vyro_private.matches set offer=null,answer=null,ended_at=now() where ended_at is null and (a_seen<now()-interval '25 seconds' or b_seen<now()-interval '25 seconds');
  delete from vyro_private.messages where created_at<now()-interval '15 minutes';
  delete from vyro_private.rate_limits where bucket<now()-interval '10 minutes';
  if action='queue' then
@@ -200,7 +216,7 @@ begin
    k:=coalesce(payload->>'pref_kind','worldwide');v:=coalesce(payload->>'pref_value','');
    if k not in ('worldwide','country','region') or char_length(v)>40 then raise exception 'Invalid preference'; end if;
    if k<>'worldwide' and not is_premium then raise exception 'Premium required for location preferences'; end if;
-   update vyro_private.matches set ended_at=now(),ended_by=u where ended_at is null and (a=u or b=u);
+   update vyro_private.matches set offer=null,answer=null,ended_at=now(),ended_by=u where ended_at is null and (a=u or b=u);
    insert into vyro_private.queue(user_id,pref_kind,pref_value) values(u,k,v)
    on conflict(user_id) do update set pref_kind=excluded.pref_kind,pref_value=excluded.pref_value,touched_at=now(),entered_at=now();
  end if;
@@ -227,6 +243,7 @@ begin
  peer:=case when m.a=u then m.b else m.a end;
  select jsonb_build_object('display_name',pr.display_name,'country',pr.country,'language',pr.language,'gender',pr.gender) into result from vyro_private.profiles pr where user_id=peer;
  return jsonb_build_object('state','matched','match_id',m.id,'initiator',m.a=u,'peer',result,
+ 'signal',case when m.a=u then m.answer else m.offer end,
  'messages',coalesce((select jsonb_agg(to_jsonb(s) order by s.id) from (select id,body from vyro_private.messages where match_id=m.id and sender<>u and id>coalesce((payload->>'after')::bigint,0) order by id limit 100) s),'[]'::jsonb));
 end;
 $$;
