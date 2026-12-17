@@ -77,4 +77,4 @@ Relay egress depends on codec, quality, relay percentage, minutes, and provider.
 - UK legal/safety/privacy and subscription review; finalize operator identity and policies. The included legal pages are drafts, not approved legal guidance.
 - Private verified adult beta, real-device QA, load testing, observability and incident response before public release.
 
-The supplied branding image provides the illustrative landing-page portraits; confirm asset usage rights before public launch. These are marketing illustrations, not real-time users.
+The original rooftop illustration in public/rooftop.webp was generated with ImageGen for the VYRO hero. The character is illustrative.
