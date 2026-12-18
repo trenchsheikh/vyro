@@ -51,7 +51,8 @@ async function seed(){
   const migrations=(await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()
   for(const f of migrations)await db.exec(await readFile('supabase/migrations/'+f,'utf8'))
   for(const {id,name,country} of accounts){
-    await db.query('insert into auth.users(id) values($1)',[id])
+    await db.query('select vyro_private.invite_tester($1,true)',[id+'@example.test'])
+    await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test'])
     await rpc(id,'save_profile',{display_name:name,country,adult:true})
     await db.query("select vyro_private.set_beta_access($1,true,'fixture-01')",[id])
   }

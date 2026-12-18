@@ -34,9 +34,13 @@ test('operator approval, moderator MFA, revocation, shutdown and retention', asy
   const access = (id, approved) => sql("select vyro_private.set_beta_access($1,$2,'review-01')",[id,approved])
   const open = flag => sql("select vyro_private.set_matching($1,'control-01')",[flag])
   for (const id of [a,b,mod,c]) {
+    await assert.rejects(sql('insert into auth.users(id,email) values ($1,$2)',[id,id+'@example.test']),/Registration unavailable/)
+    await sql('select vyro_private.invite_tester($1,true)',[id+'@EXAMPLE.test'])
     await sql('insert into auth.users(id,email) values ($1,$2)',[id,id+'@example.test'])
     await rpc(id,'save_profile',{display_name:'Tester',adult:true,country:'DE'})
   }
+  await assert.rejects(sql('insert into auth.users(id,email) values ($1,$2)',[randomUUID(),a+'@example.test']),/Registration unavailable/)
+  await assert.rejects(asUser(a,"select vyro_private.invite_tester('guest@example.test',true)"),/permission denied/)
   await sql('insert into vyro_private.admins(user_id) values ($1)',[mod])
   assert.equal((await rpc(mod,'profile')).admin,true)
   assert.equal((await rpc(a,'profile')).matching_enabled,false)

@@ -1,11 +1,11 @@
 # Veyro controlled beta operations
 
-Apply both migrations in order to the dedicated Veyro database while traffic is disabled. Keep `vyro_private` off the Data API's exposed schema list. Use a trusted database operator with a named, audited login for these procedures. Replace each placeholder below. Never run this against another project.
+Apply all migrations in order to the dedicated Veyro database while traffic is disabled. Keep `vyro_private` off the Data API's exposed schema list. Use a trusted database operator with a named, audited login for these procedures. Replace each placeholder below. Never run this against another project.
 
 ## Before admitting anyone
 
 - Assign trained moderators, an incident lead and a monitored support channel. Test the report, block, removal, appeal and escalation paths. Staff the whole test window.
-- Enable verified email sign-up and authenticator app MFA on Supabase. Confirm redirects, outbound email, rate limits and CAPTCHA. Restrict project dashboard access to designated operators.
+- Require email confirmation and authenticator app MFA on Supabase. Confirm redirects, outbound email, rate limits and CAPTCHA. Restrict project dashboard access to designated operators.
 - Verify that scheduled cleanup works. Enable Supabase Cron before the safety migration to register the job. Otherwise schedule this as the database owner after enabling Cron, or run the inner statement every minute via an external scheduler.
 
 ```sql
@@ -79,3 +79,13 @@ select count(*) from vyro_private.queue;
 ```
 
 Expect false and two zeroes. The pause ends database matches, removes queued entries and stops new relay authorizations. Reports, blocks, exits, appeals and moderator review remain accessible. It cannot directly tear down WebRTC connections on modified clients or revoke already-issued credentials. Check relay activity and contact the provider for incident containment if needed. Confirm active clients stop media. Review `vyro_private.safety_audit` and provider logs before reopening. The audit holds operator references and decision metadata. Database owners can modify it, so retain an independent restricted incident log.
+
+## Closed registration
+
+Every new account, including one created by the dashboard, requires a prior invitation in the database. Use a parameterised operator query with the intended email address. This only permits account creation. It does not approve age or enable matching. No invitation email is sent by this function.
+
+```sql
+select vyro_private.invite_tester('<confirmed-tester-email>', true);
+```
+
+Create the invited user's account through Supabase Auth with verified account ownership. The database consumes the single-use invitation on successful insertion. A failed or expired invitation requires a fresh operator check. To withdraw an unused invitation run the same function with false. The digest is retained for at most 48 hours of eligibility and expired rows are pruned on the next invitation decision. The address is also stored by Auth when an account is created. Continue to enforce the provider signup restriction and CAPTCHA. Do not share account passwords or give testers database access.

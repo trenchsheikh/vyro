@@ -12,6 +12,7 @@ export function validateBuild(env, hosted) {
  if (!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) throw Error('Use the Supabase publishable key. Never put secrets in VITE_ variables.')
  if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(url) &&
     (hosted || !/^http:\/\/127\.0\.0\.1:\d+$/.test(url))) throw Error('Invalid Supabase project URL.')
- if (hosted && (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN)) throw Error('Relay credentials required for hosted matching.')
+ if (hosted && Boolean(env.TURN_KEY_ID) !== Boolean(env.TURN_KEY_API_TOKEN)) throw Error('Configure both TURN credentials together.')
+ if (hosted && !env.TURN_KEY_ID) return 'accounts-only'
  return 'backend'
 }

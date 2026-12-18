@@ -17,7 +17,7 @@ function Person({info,self}){
 const options=countries.filter(c=>c[0]!=='OTHER').map(([code,name])=><option key={code} value={code}>{name}</option>);
 export default function Chat({profile,user,openAuth,refresh}){
  const p=profile?.profile
- const paused=profile?.matching_enabled===false
+ const paused=import.meta.env.RELAY_UNAVAILABLE || profile?.matching_enabled===false
  const [country,setCountry]=useState(''),[gender,setGender]=useState('Hidden'),[pref,setPref]=useState('');
  const [stage,setStage]=useState('setup'),[peer,setPeer]=useState(null),[draft,write]=useState(''),[messages,setMessages]=useState([]),[error,warn]=useState(''),[busy,setBusy]=useState(false),[report,setReport]=useState(false);
  const session=useRef(null),feed=useRef(null);
