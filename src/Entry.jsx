@@ -18,10 +18,11 @@ export default function Entry({mode,setMode,onGuest}){
  const [captcha,token]=useState(''),[attempt,retry]=useState(0)
  const guest=mode==='guest'
  useEffect(()=>{
+  if(guest)return
   let active=true
   providers().then(data=>{if(active)set(data)}).catch(()=>{if(active)set({})})
   return ()=>{active=false}
- },[])
+ },[guest])
  async function social(provider){
   wait(true)
   try{await beginOAuth(supabase,provider)}
@@ -33,12 +34,11 @@ export default function Entry({mode,setMode,onGuest}){
   try{
    const name=guestName(data.get('name'),data.get('age'))
    wait(true)
-   if(supabase&&!methods?.anonymous_users)throw Error('Guest access is unavailable. Reopen this window to retry.')
-   if(methods?.anonymous_users){
+   if(supabase){
     const {error}=await supabase.auth.signInAnonymously({options:{captchaToken:captcha||undefined,data:{display_name:name,adult:true}}})
-    if(error)throw Error('Guest sign-in unavailable. Try again shortly.')
+    if(error)throw Error(error.status===429?'Too many attempts. Wait before trying again.':'Guest sign-in unavailable. Try again shortly.')
    }
-   onGuest(methods?.anonymous_users?null:name)
+   onGuest(supabase?null:name)
   }catch(err){warn(err.message);wait(false);token('');retry(n=>n+1)}
  }
  return <>
@@ -47,8 +47,8 @@ export default function Entry({mode,setMode,onGuest}){
   {guest?<form onSubmit={submit} className="guest-form">
    <label>Display name<input name="name" placeholder="Your first name or nickname" autoComplete="nickname" required maxLength={40}/></label>
    <label>Age<input name="age" placeholder="18+" inputMode="numeric" maxLength={3} autoComplete="off" required/></label>
-   {methods?.anonymous_users&&<Challenge key={attempt} onToken={token}/>}
-   <button className="btn primary" disabled={busy||methods===null||!!(methods.anonymous_users&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!captcha)}>Continue as guest <ArrowRight size={18}/></button>
+   {supabase&&<Challenge key={attempt} onToken={token}/>}
+   <button className="btn primary" disabled={busy||!!(supabase&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!captcha)}>{busy?'Joining…':'Continue as guest'} <ArrowRight size={18}/></button>
    <small>18+ only. Ages are self-reported. Follow the community rules.</small>
   </form>:<div className="entry-options">
    <button className="btn primary" disabled={busy} onClick={()=>setMode('guest')}><UserRound size={18}/>Continue as guest</button>
