@@ -184,3 +184,40 @@ html:has(.room),body:has(.room){overflow:hidden;overscroll-behavior:none}
 .room .desk .welcome h1{font-weight:700}
 @media(min-width:761px) and (max-width:910px){.intro .start .btn{padding-inline:9px;font-size:13px;gap:5px}.intro .start{gap:6px}}
 .logo{gap:8px;letter-spacing:-.045em;font-weight:800}.logo img{border-radius:50%;box-shadow:0 0 12px #921bff45}.logo span{padding-bottom:3px}@media(max-width:380px){.nav .logo{gap:5px;font-size:1.12rem}}
+
+/* Two independently moving folds of light behind the glass. */
+.app{isolation:isolate}
+.aurora{
+ position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+ background:radial-gradient(ellipse at 82% 12%,#572396,transparent 55%),
+ radial-gradient(ellipse at 8% 94%,#47259b,transparent 54%),#0c0822;
+}
+.aurora::before,.aurora::after{
+ content:"";position:absolute;inset:-22%;
+ background:radial-gradient(ellipse 74% 66% at 12% 0%,
+ transparent 50%,#42119155 75%,#7d34ed99 91%,#b47aff 99.7%,#6935da 100%,#40159188 102%,transparent 116%);
+ transform:rotate(-12deg);
+}
+.aurora::after{
+ background:radial-gradient(ellipse 68% 69% at 96% 105%,
+ transparent 38%,#38108099 73%,#8631e8cc 93%,#e28cff 99.7%,#712bea 100%,#852aff55 104%,transparent 116%);
+ transform:rotate(13deg);
+}
+.room .studio:is(.setup,.waiting) .desk{
+ background:radial-gradient(ellipse at center,#130e29f5 8%,#100b24c9 57%,#160d343d);
+ border-color:#e0cfff40;
+}
+.app:has(.scene) .network img{mix-blend-mode:screen;mask-image:radial-gradient(ellipse 61% 62%,black 54%,transparent 84%)}
+.app:has(.scene) .aurora{opacity:.68}
+@media(prefers-reduced-motion:no-preference){
+ .aurora::before{animation:violet-fold 12s ease-in-out infinite alternate}
+ .aurora::after{animation:violet-fold 16s -6s ease-in-out infinite alternate-reverse}
+ .room:has(.talk) .aurora::before,.room:has(.talk) .aurora::after{animation-play-state:paused}
+}
+@keyframes violet-fold{
+ 0%{transform:translate3d(-6%,4%,0) rotate(-14deg) scaleY(.94)}
+ 50%{transform:translate3d(4%,-3%,0) rotate(3deg) scaleY(1.1)}
+ 100%{transform:translate3d(1%,6%,0) rotate(16deg) scaleY(.88)}
+}
+.app:not(.room):not(:has(.scene)) .aurora{display:none}
+.app:is(.room,:has(.scene)) .nav{background-color:#11092966}
