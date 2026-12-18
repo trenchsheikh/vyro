@@ -20,7 +20,7 @@ Run `npm run verify` for database, endpoint, client, build and three-session tes
 
 - Supabase assigns a pair transactionally. Clients subscribe to private, user-specific wakeups without message content. The authenticated RPC reads state. A polling fallback covers dropped notifications. Each search uses its own UUID. Expired searches and abandoned calls stop matching after 20 and 25 seconds respectively.
 - Media runs over WebRTC with relay-only ICE. Each credential lasts 30 minutes and the client stops calls at 29 minutes. Revoking access prevents fresh grants but cannot instantly revoke issued credentials. There is no server-side media inspection or recording.
-- Use moderator MFA and operator-reviewed adult beta admission. Self-declaration alone does not unlock matching. Human staffing, age checks, data rights, support, final policies and review of retention settings are operator responsibilities. Premium billing is disabled.
+- Use moderator MFA. Guests can match after self-declaring 18+. Registered accounts still require operator approval. Blocks are scoped to identities and may be evaded by creating another guest session. Human staffing, age checks, data rights, support, final policies and review of retention settings are operator responsibilities. Premium billing is disabled.
 - For an incident pause matching using SAFETY.md. If relay credentials are compromised, rotate them at the provider and in Vercel, then redeploy. Keep database access paused during rollback. Do not roll back to a build that points to a different database or lacks the safety gate. Avoid logging tokens, media, SDP, chat contents or personal identifiers.
 
 The landmark artwork and globe logo are supplied Veyro brand assets.

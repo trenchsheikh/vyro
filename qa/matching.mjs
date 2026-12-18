@@ -20,7 +20,7 @@ const relayServer=native?new (createRequire(import.meta.url)('node-turn'))({
 }):null
 const origin='http://127.0.0.1:5195'
 const accounts=['Hana','Jules','Sam'].map((name,i)=>({
-  id:'00000000-0000-4000-8000-00000000000'+(i+1),name,
+  guest:i<2,id:'00000000-0000-4000-8000-00000000000'+(i+1),name,
   country:['JP','US','DE'][i],token:'local-fixture-'+i
 }))
 const db=new PGlite()
@@ -50,11 +50,16 @@ async function seed(){
   `)
   const migrations=(await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()
   for(const f of migrations)await db.exec(await readFile('supabase/migrations/'+f,'utf8'))
-  for(const {id,name,country} of accounts){
+  for(const {id,name,country,guest} of accounts){
+    if(guest){
+      await db.query('insert into auth.users(id,is_anonymous,raw_user_meta_data,email_confirmed_at,email) values($1,true,$2,null,$3)',[id,JSON.stringify({display_name:name,adult:true}),''])
+      assert.equal((await rpc(id,'profile')).profile.age_verified_at,null)
+    }else{
     await db.query('select vyro_private.invite_tester($1,true)',[id+'@example.test'])
     await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test'])
+    }
     await rpc(id,'save_profile',{display_name:name,country,adult:true})
-    await db.query("select vyro_private.set_beta_access($1,true,'fixture-01')",[id])
+    if(!guest)await db.query("select vyro_private.set_beta_access($1,true,'fixture-01')",[id])
   }
   await db.exec("select vyro_private.set_matching(true,'fixture-01')")
 }
@@ -65,7 +70,7 @@ function installFixtures(account){
   localStorage.setItem('sb-127-auth-token',JSON.stringify({
     access_token:account.token,token_type:'bearer',expires_in:3600,
     expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'fixture',
-    user:{id:account.id,role:'authenticated',email:account.name+'@example.invalid'}
+    user:{id:account.id,role:'authenticated',is_anonymous:account.guest,email:account.guest?'':account.name+'@example.invalid'}
   }))
   window.tracks=[]
   window.peers=[]

@@ -1,4 +1,4 @@
-# Veyro controlled beta operations
+# Veyro live operations
 
 Apply all migrations in order to the dedicated Veyro database while traffic is disabled. Keep `vyro_private` off the Data API's exposed schema list. Use a trusted database operator with a named, audited login for these procedures. Replace each placeholder below. Never run this against another project.
 
@@ -45,7 +45,7 @@ Moderation RPCs require an AAL2 access token. Revoke access before factor replac
 delete from vyro_private.admins where user_id='<moderator-uuid>'::uuid;
 ```
 
-## Admit a consenting adult tester
+## Admit a registered adult tester
 
 Verify identity, account ownership and age 18+ outside Veyro using an approved process. The operator checks a valid adult result, the tester's consent, and the exact Supabase user UUID and confirmed email. A checked box, claimed birthday or verified email alone is insufficient. Do not upload identification, birth dates or verification material into these tables. Use an opaque 6–80 character case reference with only letters, digits, underscores or hyphens.
 
@@ -94,4 +94,4 @@ Create the invited user's account through Supabase Auth with verified account ow
 
 Configure Google and X OAuth 2.0 in Supabase Auth. Register the exact project callback https://dochiswjetfphusmcork.supabase.co/auth/v1/callback with both providers. Set https://vyro-lyart.vercel.app/ as the Supabase Site URL and allow that exact redirect. Keep client secrets with Supabase. Enable anonymous sign-ins for server-backed guests after setting rate limits and bot protection. Check the provider buttons and test each callback on the real origin.
 
-Without anonymous sign-ins, guest preview stores only a name in tab session storage. With anonymous sign-ins, Supabase creates a guest identity and persists its session on that browser until logout or expiry. Veyro submits the display name and adult declaration, never exact age. Guest and social registrations skip email invitations, but cannot access matching or TURN until an operator independently verifies adulthood and approves that specific user ID. Review guest identity in the same session. Never use the typed age as evidence. On shared devices log out before handing over control. Review anonymous account retention and preserve outstanding reports before deleting accounts.
+Without anonymous sign-ins, guest preview stores only a name in tab session storage. With anonymous sign-ins, Supabase creates a guest identity and persists its session on that browser until logout or expiry. Veyro submits the display name and adult declaration, never exact age. Guest and social registrations skip email invitations. Social accounts still need the registered tester approval above. With matching enabled, anonymous guests can enter the public queue using a name and adult declaration. The guest declaration never writes verified age or grants moderation. A guest may leave and create a new identity, so account blocks and bans cannot prevent every return. Do not describe participants as verified. Use the emergency pause if there is no coverage or abuse rises. On shared devices log out before handing over control. Review anonymous account retention and preserve outstanding reports before deleting accounts.

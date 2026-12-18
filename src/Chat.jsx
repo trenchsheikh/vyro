@@ -17,7 +17,8 @@ function Person({info,self}){
 const options=countries.filter(c=>c[0]!=='OTHER').map(([code,name])=><option key={code} value={code}>{name}</option>);
 export default function Chat({profile,user,guest,openAuth,refresh}){
  const p=profile?.profile
- const previewGuest=guest||(user?.is_anonymous&&(!p?.age_verified_at||profile?.matching_enabled===false))
+ const previewGuest=guest&&!user
+ const eligible=profile?.live_eligible===true&&!p?.suspended
  const paused=import.meta.env.RELAY_UNAVAILABLE || profile?.matching_enabled===false
  const [country,setCountry]=useState(''),[gender,setGender]=useState('Hidden'),[pref,setPref]=useState('');
  const [stage,setStage]=useState('setup'),[peer,setPeer]=useState(null),[draft,write]=useState(''),[messages,setMessages]=useState([]),[error,warn]=useState(''),[busy,setBusy]=useState(false),[report,setReport]=useState(false);
@@ -209,14 +210,14 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
   if(saving.current||session.current&&!session.current.id)return
   if(!local&&previewGuest)return ready?release():enable()
   if(!local&&!user)return openAuth('login')
-  if(paused){
+  if(paused||(!local&&!profile)){
    setBusy(true);warn('')
    refresh().finally(()=>setBusy(false))
    return
   }
-  if(!local&&(!p?.age_verified_at||p.suspended)){location.hash='profile';return}
+  if(!local&&!eligible){location.hash='profile';return}
   if(!ready)return enable()
-  if(!country)return warn('Choose your country first.')
+  if(!country&&!user?.is_anonymous)return warn('Choose your country first.')
   if(!invite&&!media.current?.active)return finish('Please enable your camera again.')
   stop()
   const s=session.current={after:0,realtime:online.current}
@@ -226,7 +227,7 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
    return
   }
   const kind=regions.includes(pref)?'region':'country'
-  search(s,api,{country,gender,...matchingPreference(kind,pref,profile.premium)},
+  search(s,api,{country:country||'OTHER',gender,...matchingPreference(kind,pref,profile.premium)},
    data=>matched(s,data),finish)
  }
  async function send(e){
@@ -286,11 +287,11 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
  {stage==='setup'?<div className="onboard">
  <div className="welcome"><h1>{guest||user?.is_anonymous?'Hi, '+(guest||p?.display_name||'guest')+'!':'Ready to talk?'}</h1><p>18+ only · Be kind. No nudity or harassment.</p></div>
  <div className="fields">
- <label>Your country<div className="pick"><Badge code={country}/><select aria-label="Your country" value={country} onChange={e=>{setCountry(e.target.value);warn('')}}><option value="">Select country</option>{options}</select><ChevronDown size={17}/></div></label>
+ <label>Your country<div className="pick"><Badge code={country}/><select aria-label="Your country" value={country} onChange={e=>{setCountry(e.target.value);warn('')}}><option value="">{user?.is_anonymous?'Prefer not to say':'Select country'}</option>{options}</select><ChevronDown size={17}/></div></label>
  <div><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Hidden',UserRound]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
  {profile?.premium&&<label>Match with<select value={pref} onChange={e=>setPref(e.target.value)}><option value="">Worldwide</option>{regions.map(r=><option key={r}>{r}</option>)}{options}</select></label>}
- <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':paused?'Check availability':!local&&(!p?.age_verified_at||p.suspended)?'View verification status':!ready?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
- <small role="status">{error||(previewGuest?'Private preview only. Live matches require adult verification.':!local&&!user?'Continue as a guest or sign in.':local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':'Your country is visible. Calls last up to 29 min. Esc to leave.')}</small>
+ <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':!local&&!profile?'Check access':paused?'Check availability':!local&&!eligible?'View verification status':!ready?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
+ <small role="status">{error||(previewGuest?'Offline preview. Leave and rejoin to connect.':!local&&!user?'Continue as a guest or sign in.':local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':!profile?'Checking access. Retry if needed.':'Ages are self-reported. End or report any unsafe chat.')}</small>
  </div></div>:stage==='waiting'?<div className="waitingbox"><MessagesSquare size={44}/><h2>{local?'Waiting for the other tab…':'Finding a match…'}</h2><p>{local?'Complete the second profile in this browser.':pref?'Waiting for someone in '+countryName(pref).replace('Worldwide',pref)+'.':'Searching worldwide.'}</p><button className="btn secondary" onClick={()=>finish()}>Cancel</button></div>:
  <div className="conversation">
  <div className="people"><Person info={peer}/><Person self info={me}/></div>
