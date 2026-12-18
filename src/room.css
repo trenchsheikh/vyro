@@ -5,3 +5,70 @@
 .room .last-report {display:flex;align-items:center;gap:6px;position:absolute;top:8px;left:8px;z-index:2;border-radius:16px;padding:8px 10px;font-size:13px;background:#161328;color:#efc7dc;border:1px solid #ffffff22}
 .room .desk .onboard {overflow-y:auto}
 @media(max-height:490px) and (max-width:760px) and (min-width:500px){.room .studio.setup:has(.fields>label:nth-child(3)){grid-template-rows:100%}}
+
+/* Matching setup */
+.setup .desk {
+ background:radial-gradient(ellipse at 50% 43%,#251c43,transparent 64%),#10101e;
+}
+.setup .onboard .welcome h1 {
+ text-align:center;
+ margin:0 0 clamp(14px,3.6vh,34px);
+ font-size:clamp(28px,4.6vh,42px);
+}
+.setup .welcome h1 span {font-size:.83em;letter-spacing:0}
+.setup .fields {grid-template-columns:minmax(0,1fr)}
+.setup .fields .fieldtitle {color:#cec6e6;font-size:13px}
+.setup .fields :is(.locations button,.choice button,.fields>.btn) {
+ --edge:#08071188;
+ --glow:#04020e40;
+ background:linear-gradient(155deg,#ffffff15,#ffffff05 54%,#cdbaff10),#ffffff04;
+ border:1px solid #e7ddff33;
+ border-top-color:#ffffff55;
+ box-shadow:inset 0 1px 2px #ffffff13,0 2px var(--edge),0 6px 13px var(--glow);
+ backdrop-filter:blur(14px);
+ transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,border-color .16s ease;
+ -webkit-tap-highlight-color:transparent;
+}
+.setup .fields .locations button {border-radius:19px;gap:7px 3px}
+.setup .locations button span {color:#d8ccff;font-weight:550}
+.setup .fields .choice button {border-radius:26px;min-width:0}
+.setup .choice button svg {color:#c6b5ff}
+.setup .fields .choice button[aria-pressed=true] {
+ background:linear-gradient(160deg,#a87aff80,#7840e14d 65%,#9966ff66);
+ border-color:#c1a2ff;
+ --edge:#683cca;
+ --glow:#8741ff24;
+}
+.setup .choice button[aria-pressed=true] svg {color:white}
+.setup .desk .onboard .fields>.btn {
+ background:radial-gradient(ellipse at 50% 115%,#d296ff7a,transparent 63%),linear-gradient(170deg,#aa84ff,#7643ef 52%,#9251fa);
+ border-color:#caafff99;
+ border-top-color:#eedfffcc;
+ --edge:#5729ab;
+ --glow:#632bf04d;
+ border-radius:30px;
+ margin:2px 0 0;
+}
+.setup .fields>small:empty {display:none}
+.setup .clean-note {display:flex;align-items:center;justify-content:center;gap:7px;color:#c9c1df;font-size:13px}
+.clean-note b {font-size:11px;padding:2px 5px;border:1px solid #b69aff55;border-radius:6px;color:#dccaff;background:#aa87ff19}
+@media(hover:hover){
+ .setup .desk .onboard .fields :is(.locations button,.choice button,.fields>.btn):enabled:hover {
+  filter:brightness(1.15);transform:translateY(-2px);border-color:#e8dbff99;
+ }
+}
+.setup .desk .onboard .fields :is(.locations button,.choice button,.fields>.btn):enabled:active {
+ transform:translateY(2px) scale(.975);box-shadow:inset 0 2px 6px #12093255;filter:brightness(.96);
+}
+@media(max-width:760px),(max-height:700px){
+ .setup .onboard .welcome h1 {margin-bottom:12px;font-size:28px}
+ .setup .fields .locations button {padding:9px 10px;gap:4px 2px;border-radius:15px}
+ .setup .choice button {font-size:13px;gap:4px;padding:0 3px}
+ .setup .choice button svg {width:16px}
+ .setup .locations strong {font-size:13px}
+ .setup .clean-note {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .setup .desk .onboard .fields button {transition:none;transform:none!important}
+}
+.setup .fields>small {margin-top:0}

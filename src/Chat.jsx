@@ -7,7 +7,7 @@ import {Reactions,Overlays,useCallLayout} from './CallTools'
 import {Maximize2,Minimize2,History,MessageCircle,PhoneOff,SkipForward} from 'lucide-react'
 import {connect} from './call'
 import {useState,useRef,useEffect} from 'react';
-import {Mic,MicOff,Video,VideoOff,ArrowRight,SendHorizontal,Earth,Flag,Ban,Mars,Venus,UserRound,ChevronDown,MessagesSquare,Shuffle,X} from 'lucide-react';
+import {Mic,MicOff,Video,VideoOff,ArrowRight,SendHorizontal,Earth,Flag,Ban,Mars,Venus,EyeOff,ChevronDown,MessagesSquare,Shuffle,X} from 'lucide-react';
 import {api} from './api';
 import {countryName,supabase,regions} from './config';
 import {matchingPreference} from './matching';
@@ -312,12 +312,13 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  </div></div>
  <div className="desk">
  {stage==='setup'?<div className="onboard">
- <div className="welcome"><h1>{guest||user?.is_anonymous?'Hi, '+(guest||p?.display_name||'guest')+'!':'Ready to talk?'}</h1><p>18+ only · Be kind. No nudity or harassment.</p></div>
+ <div className="welcome"><h1>{guest||user?.is_anonymous?'Hi, '+(guest||p?.display_name||'guest')+'!':'Ready to talk?'} <span aria-hidden="true">👋</span></h1></div>
  <div className="fields">
  <Location country={country} setCountry={setCountry} pref={pref} setPref={setPref} premium={profile?.premium}/>
- <div><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Hidden',UserRound]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
+ <div><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Hidden',EyeOff]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
  <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':!local&&!profile?'Check access':paused?'Check availability':!local&&!eligible?'View verification status':!ready&&(!previouslyEnabled.current||local)?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
- <small role="status">{error||(previewGuest?'Offline preview. Leave and rejoin to connect.':!local&&!user?'Continue as a guest or sign in.':local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':!profile?'Checking access. Retry if needed.':'Ages are self-reported. End or report any unsafe chat.')}</small>
+ <small role="status">{error||(previewGuest?'Offline preview. Leave and rejoin to connect.':!local&&!user?null:local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':!profile?'Checking access. Retry if needed.':null)}</small>
+ <div className="clean-note"><b>18+</b> Keep it clean</div>
  </div></div>:stage==='waiting'?<div className="waitingbox"><MessagesSquare size={44}/><h2>{local?'Waiting for the other tab…':'Finding a match…'}</h2><p>{local?'Complete the second profile in this browser.':pref?'Waiting for someone in '+(regions.includes(pref)?pref:countryName(pref))+'.':'Searching worldwide.'}</p><button className="btn secondary" onClick={()=>finish()}>Cancel</button></div>:
  <div className={'conversation '+(panel||'')}>
  {compact?<div className="above-call">
