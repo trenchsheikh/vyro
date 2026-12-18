@@ -1,3 +1,4 @@
+import {useTheme} from './theme'
 import {useEffect,useState,useRef} from 'react'
 import {supabase} from './config'
 
@@ -16,6 +17,7 @@ function loadChallenge(){
  return loading
 }
 export function Challenge({onToken}){
+ const theme=useTheme()
  const root=useRef(null)
  const [failed,setFailed]=useState(false)
  useEffect(()=>{
@@ -24,12 +26,12 @@ export function Challenge({onToken}){
   const fail=()=>{if(!disposed){onToken('');setFailed(true)}}
   loadChallenge().then(widget=>{
    if(disposed)return
-   id=widget.render(root.current,{sitekey,theme:'dark',size:'flexible',
+   id=widget.render(root.current,{sitekey,theme,size:'flexible',
     callback:token=>{if(!disposed){onToken(token);setFailed(false)}},
     'error-callback':fail,'expired-callback':()=>{if(!disposed)onToken('')}})
   }).catch(fail)
   return ()=>{disposed=true;if(id!=null)window.turnstile.remove(id)}
- },[onToken])
+ },[onToken,theme])
  if(!sitekey||!supabase)return null
  return <div><div ref={root}/>{failed&&<p role="alert">Security check failed. Reopen this form to retry.</p>}</div>
 }

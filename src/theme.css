@@ -1,0 +1,98 @@
+.theme-switch{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;
+ flex:none;width:58px;height:32px;padding:0 7px;border-radius:30px;color:#c6bada;
+ background:#100c24aa;border:1px solid #ffffff38;box-shadow:inset 0 2px 5px #10072635
+}
+.theme-switch::before{
+ content:"";position:absolute;z-index:-1;left:3px;width:24px;height:24px;border-radius:50%;
+ background:linear-gradient(145deg,#ab81ff,#6930cf);box-shadow:0 2px 6px #21094340,inset 0 1px #ffffff75;
+ transform:translateX(26px);transition:transform .25s cubic-bezier(.2,.9,.25,1.3)
+}
+.theme-switch svg{stroke-width:2}
+.theme-switch[aria-checked=false] svg:last-child{color:white;fill:white}
+.theme-switch[aria-checked=true]{background:#e9e3fc;color:#655289;border-color:#cec4eb}
+.theme-switch[aria-checked=true]::before{transform:none;background:white}
+.theme-switch[aria-checked=true] svg:first-child{color:#8144db}
+.theme-switch:active{scale:.96}
+@media(max-width:1120px){.app .nav-actions{gap:7px}.app .nav nav{gap:14px}.app .nav .profile-link span{display:none}}
+@media(min-width:761px) and (max-width:950px){
+ .app header{width:98%}.app .nav{gap:6px;padding-inline:9px}.app .nav nav{gap:10px}
+ .app .nav nav button{font-size:13px}.app .nav-actions .btn{padding-inline:10px}
+}
+@media(max-width:480px){
+ .app .nav{padding-inline:8px;gap:3px}.app .nav .menu{width:28px;height:36px}
+ .app .nav-actions .btn{font-size:12px;padding:10px 9px}
+ .theme-switch{width:48px;height:28px;padding:0 5px}
+ .theme-switch::before{width:20px;height:20px;transform:translateX(20px)}
+ .theme-switch svg{width:14px}
+}
+@media(max-width:370px){.app header .logo span{display:none}}
+
+/* Light surfaces, including dialogs mounted outside the app root. */
+:root[data-theme=light]{
+ color-scheme:light;--bg:#f7f5ff;--panel:#fff;--border:#dcd5ee;--muted:#554e6d;--purple:#6430cd;
+ --light:#5e2ab8;--ink:#211a36;--wash:#eee9ff;--lift:0 12px 34px #48248512,inset 0 1px 1px white;
+ color:var(--ink);background:var(--bg);scrollbar-color:#9981d4 #f0ebfc
+}
+[data-theme=light] ::-webkit-scrollbar-track{background:var(--bg)}
+[data-theme=light] ::-webkit-scrollbar-thumb{border-color:var(--bg)}
+[data-theme=light] :is(body,.room,.room .studio.talk.immersive,.room .studio.talk.expanded){background:var(--bg);color:var(--ink)}
+[data-theme=light] main:not(:has(.scene,.studio)){background:radial-gradient(ellipse at 50% 0%,#eae1ff,transparent 64%)}
+[data-theme=light] .aurora{background:radial-gradient(ellipse at 82% 12%,#e4d4ff,transparent 54%),linear-gradient(145deg,#fff,#efeaff)}
+[data-theme=light] .aurora::before,[data-theme=light] .aurora::after{opacity:.14}
+[data-theme=light] .app header .nav,
+[data-theme=light] :is(.nav nav.open,.greeting,.down,.secondary,.scene .secondary,.panel,.plan,.feature-card,.discover-card,.icon-btn:not(.menu)){
+ background:linear-gradient(145deg,#ffffffef,#faf8ffcd);border-color:var(--border);color:var(--ink);box-shadow:var(--lift)
+}
+[data-theme=light] :is(.safety-grid .feature-card,.faq){padding-inline:20px}
+[data-theme=light] :is(.logo,.x-social,.nav nav button,.login,.menu,.guest-name,.profile-link,.footer-links button){color:var(--ink)}
+[data-theme=light] :is(.nav nav button[aria-current],.nav nav button:hover,.login:hover,.footer-links button:hover,.shuffle:hover,.rules:hover,.peer-card:hover strong){color:var(--purple);text-shadow:none}
+[data-theme=light] :is(.primary,.nav-actions .primary,.setup .desk .onboard .fields>.btn,.outgoing>div,.composer button,.call-dock .skip){
+ background:linear-gradient(115deg,#6630cd,#7c37dc);color:white;border-color:#8845ed
+}
+[data-theme=light] .intro em{background-image:linear-gradient(110deg,#5c32cb,#a22cb7)}
+[data-theme=light] .section-heading h1 span{-webkit-text-fill-color:var(--purple)}
+[data-theme=light] .app:has(.scene) .network img{mix-blend-mode:multiply;filter:invert(1) hue-rotate(180deg) saturate(1.45)}
+[data-theme=light] :is(.intro p,.rules,.shuffle,footer>span,.entry-options small,.guest-form small,.entry-options>span,.fields small,.clean-note,.setup .clean-note,.geo-inner p,.effects small,.social-feed p,.social-feed time,.profile-view p,.profile-view small,.chattools small,.transcript small,.people .person small,.age-options label){color:var(--muted)}
+[data-theme=light] :is(footer,#starters,.report-row,details,.faq,.legal,.section-title){border-color:var(--border)}
+[data-theme=light] :is(blockquote,.eyebrow,.plan li svg,.discover-card>svg,.notice button,.modal-switch button,.emptychat button,.waitingbox>svg,.emptychat>svg,.age-options .btn){color:var(--purple)}
+[data-theme=light] :is(.plan.featured,.feature-icon,.avatar,.tag,.notice,.clean-note b,.social-bell,.social-feed article>span,.social-tabs button,.profile-view span,.social-feed .earned,.incoming>div){background:var(--wash);color:var(--light);border-color:#c5b1f3}
+[data-theme=light] .plan.featured{color:var(--ink);background:linear-gradient(145deg,#ece2ff,white)}
+[data-theme=light] :is(.danger,.room-report [role=alert]){color:#9c1c42;border-color:#ecb9ce;background:#fff1f5}
+[data-theme=light] :is(label,.fieldtitle,.desk .fields .fieldtitle,.setup .locations strong){color:var(--ink)}
+[data-theme=light] :is(input:not([type=checkbox]),select,textarea,.geo .geo-search,.composer){color:var(--ink);background:white;border-color:#cfc4e6}
+[data-theme=light] :is(input,textarea)::placeholder{color:#756e85}
+[data-theme=light] :is(.composer,.geo-search) input{background:none;color:var(--ink)}
+[data-theme=light] :is(.modal,dialog.geo,dialog.effects,dialog.social-sheet,.reaction-menu,.talk .chat-body,.room .studio.talk:not(.immersive) .desk,.talk:not(.immersive) .chat-body){
+ color:var(--ink);background:#fcfbfffa;border-color:var(--border);box-shadow:0 18px 60px #32156126
+}
+[data-theme=light] .overlay,[data-theme=light] dialog::backdrop{background:#27124750}
+[data-theme=light] :is(.social-title button,.geo-head button,.chat-head button,.effects button,.geo-list button:hover,.reaction-menu button:hover,.talk:not(.immersive) .chattools>button,.react-box>button,.call-dock>button:not(.skip),.above-call button:not(.hangup),.screen .expand-call,.devices button,.last-report,.call-notes>div){
+ color:var(--ink);background:#f1edfff2;border-color:#dad1f5;box-shadow:0 2px 8px #32145712
+}
+[data-theme=light] :is(.geo-list button,.social-tabs button,.effects button,.call-dock button)[aria-pressed=true],
+[data-theme=light] .effects button:hover{color:#46109d;background:#e1d4ff;border-color:#9260e8}
+[data-theme=light] .room .studio:is(.setup,.waiting) .desk,
+[data-theme=light] :is(.desk,.screen,.mirror,.match-globe,.mirror .camera-rest){
+ color:var(--ink);background:radial-gradient(ellipse at center,#fff,#ece6ff);border-color:#dcd3f1;box-shadow:var(--lift)
+}
+[data-theme=light] .mirror .camera-rest::after{background:#ece6ff}
+[data-theme=light] :is(.match-earth,.camera-rest img){filter:invert(1) hue-rotate(150deg) saturate(1.2);mix-blend-mode:multiply}
+[data-theme=light] :is(.camera-rest strong,.match-globe strong){color:var(--ink);text-shadow:0 1px 5px white}
+[data-theme=light] .setup .fields :is(.locations button,.choice button){
+ color:var(--ink);background:linear-gradient(140deg,white,#f7f3ff);border-color:#d6cbea;--edge:#d7cde9;--glow:#53347810
+}
+[data-theme=light] .setup .fields :is(.locations span,.choice button svg){color:var(--purple)}
+[data-theme=light] .setup .fields .choice button[aria-pressed=true]{background:#e6daff;color:#481697;border-color:#925ce8;--edge:#ae8bdc}
+[data-theme=light] .setup .desk .onboard .fields>.btn{--edge:#5621aa;--glow:#6132c42e}
+[data-theme=light] .talk:not(.immersive) .chattools>button:last-child{color:white;background:var(--purple)}
+[data-theme=light] .talk:not(.immersive) .chattools>button.exit{color:#a31d42;background:#ffe9f0}
+[data-theme=light] .devices button[aria-pressed=true]{color:white;background:#ab244e}
+[data-theme=light] .call-notes b{color:var(--purple)}
+[data-theme=light] .immersive .caller,[data-theme=light] .above-call .hangup,[data-theme=light] .profile-view b{color:white}
+[data-theme=light] .talk .conversation>[role=alert]{background:var(--wash);color:#661456}
+[data-theme=light] .fields select option{background:white;color:var(--ink)}
+[data-theme=light] .immersive .caller .peer-card:hover strong{color:white}
+[data-theme=light] .entry-options>span::before,[data-theme=light] .entry-options>span::after{background:var(--border)}
+[data-theme=light] .social-bell i{background:#6a2cca}
+[data-theme=light] .fx-title button,[data-theme=light] .effects button{color:var(--ink)}

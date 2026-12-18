@@ -1,3 +1,5 @@
+import {Sun,Moon} from 'lucide-react'
+import {useTheme,toggleTheme} from './theme'
 import Entry from './Entry'
 import {finishOAuth} from './identity'
 import {Authenticator,Challenge} from './Access'
@@ -17,11 +19,12 @@ function XLink(){
 const Logo=()=> <button className="logo" onClick={()=>go('home')} aria-label="Veyro home"><img src="/veyro.webp" alt=""/><span>Veyro</span></button>;
 const Button=({children,secondary=false,className='',...props})=><button className={`btn ${secondary?'secondary':'primary'} ${className}`} {...props}>{children}</button>;
 function Header({guest,user,profile,openAuth,signOut}){
+ const light=useTheme()==="light"
  const [menu,setMenu]=useState(false);
  useEffect(()=>{const close=()=>setMenu(false);const key=e=>{if(e.key==='Escape')close()};window.addEventListener('hashchange',close);window.addEventListener('keydown',key);return()=>{window.removeEventListener('hashchange',close);window.removeEventListener('keydown',key)}},[]);
  return <header><div className="nav" onClick={e=>{if(!e.target.closest('.menu'))setMenu(false)}}><Logo/>
  <nav className={menu?'open':''}>{['Home','Discover','Premium','Safety',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</nav>
- <div className="nav-actions">{route()==='home'&&<XLink/>}{user&&<Notifications key={user.id}/>}{guest?<><span className="guest-name">{guest}</span><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button secondary onClick={signOut}>Leave</Button></>:user?<><button className="profile-link" aria-label="Profile" onClick={()=>go('profile')}><UserRound size={17}/><span>{profile?.profile?.display_name||'Profile'}</span></button><Button secondary onClick={signOut}>Log out</Button></>:<><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button onClick={()=>openAuth('guest')}>Guest</Button></>}<button className="icon-btn menu" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div></div></header>
+ <div className="nav-actions"><button className="theme-switch" type="button" role="switch" aria-checked={light} aria-label="Light mode" title={light?"Switch to dark mode":"Switch to light mode"} onClick={toggleTheme}><Sun size={15}/><Moon size={15}/></button>{route()==='home'&&<XLink/>}{user&&<Notifications key={user.id}/>}{guest?<><span className="guest-name">{guest}</span><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button secondary onClick={signOut}>Leave</Button></>:user?<><button className="profile-link" aria-label="Profile" onClick={()=>go('profile')}><UserRound size={17}/><span>{profile?.profile?.display_name||'Profile'}</span></button><Button secondary onClick={signOut}>Log out</Button></>:<><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button onClick={()=>openAuth('guest')}>Guest</Button></>}<button className="icon-btn menu" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div></div></header>
 }
 function Footer(){return <footer><Logo/><div className="footer-links"><XLink/>{['Safety','Privacy','Terms','Premium'].map(x=><button key={x} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</div><span>© {new Date().getFullYear()} Veyro</span></footer>}
 const greetings=['Hey! 👋','Hola! ☀️','Bonjour! ✨','Ciao! 👋','Olá! 💜','مرحبا 👋'];
