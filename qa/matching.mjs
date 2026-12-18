@@ -217,9 +217,16 @@ try{
     await db.exec("insert into vyro_private.cups(kind,capacity) values('chess',2)")
     for(const page of [a,b]){
       await page.goto(origin+'/#tournaments')
-      await page.locator('.lobby-list').waitFor()
+      await page.locator('.cup-rules').waitFor()
+      await page.screenshot({path:'/tmp/rules'+(page===a?'A':'B')+'.png'})
+      await button(page,'OK, got it').click()
+      await button(page,'Rules').click()
+      await page.keyboard.press('Escape')
+      await page.locator('.cup-rules').waitFor({state:'detached'})
+      await page.locator('.lobby-list article').first().waitFor()
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await page.screenshot({path:'/tmp/lobby'+(page===a?'A':'B')+'.png'})
-      await page.locator('.lobby-list article').filter({hasText:'/ 2 joined'}).getByRole('button').click()
+      await button(page,'Join Chess · 2 players').click()
       if(page===a)await page.getByText(/1 \/ 2 joined/).waitFor()
     }
     for(const page of [a,b]){

@@ -1,10 +1,112 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Trophy,ChessKnight,Layers,Grid3X3,Grip,ArrowUpRight,Users,Timer,ChevronLeft,Medal,Coins,Check,Radio} from 'lucide-react'
+import {Timer,ChevronLeft,Check,ChevronDown,ChartNoAxesColumn,ShieldCheck,Video,GitFork,X,BookOpen} from 'lucide-react'
 import {rpc} from './config'
 import Chat from './Chat'
 import {titles} from './games'
 import {cupHub} from './cupHub'
-const icons={chess:ChessKnight,pairs:Layers,four:Grip,three:Grid3X3}
+function GameMark({kind}){
+ return <svg aria-hidden="true" viewBox="0 0 32 32" className={'game-mark mark-'+kind} fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+  {kind==='chess'?<><path d="M8 24c0-6 8-6 9-12l-7 5-5-3 7-8 1-4 5 3c8 2 9 11 8 19Z" fill="currentColor" strokeWidth="1.3"/><path d="M7 28h20"/><circle fill="var(--surface)" stroke="none" cx="13.5" cy="9" r="1.4"/></>:
+   kind==='pairs'?<><rect x="5" y="5" width="15" height="21" rx="3" transform="rotate(-14 12 15)" opacity=".55"/><g transform="rotate(10 20 17)"><rect x="12" y="6" width="15" height="22" rx="3" fill="var(--surface)"/><path d="m19.5 13 3 4-3 4-3-4Z" fill="currentColor"/></g></>:
+   kind==='four'?Array.from({length:12},(_,i)=><circle key={i} cx={4+i%4*8} cy={8+Math.floor(i/4)*8} r="3.1" stroke="none" fill="currentColor" opacity={i>=8?1:.34}/>):
+   <><path d="m5 5 8 8m0-8-8 8m14 6 8 8m0-8-8 8"/><circle cx="23" cy="9" r="4.7"/><circle cx="9" cy="23" r="4.7"/></>}
+ </svg>
+}
+
+const rulesKey='veyro:cup-rules:1'
+function accepted(){try{return sessionStorage.getItem(rulesKey)==='yes'}catch{return false}}
+function Rules({dismiss,accept,joining}){
+ const ref=useRef(null)
+ useEffect(()=>{
+   const el=ref.current
+   el.showModal()
+   return ()=>el.close()
+ },[])
+ return <dialog ref={ref} className="cup-rules" aria-labelledby="rules-heading" onCancel={dismiss} onClick={e=>{if(e.target===ref.current)dismiss()}}>
+  <div>
+   <button className="close-rules" aria-label="Close rules" onClick={dismiss}><X size={19}/></button>
+   <svg viewBox="0 0 256 72" className="rule-art" fill="none" aria-hidden="true">
+    {[false,true].map(flip=><g key={String(flip)} transform={flip?'translate(256 0) scale(-1 1)':''} stroke="currentColor" strokeWidth="2">
+      <path d="M12 13H50Q56 13 56 19V53Q56 59 50 59H12M56 36H103" opacity=".45"/>
+      <path d="M12 13H50Q56 13 56 19V30Q56 36 62 36H103" strokeLinecap="round"/>
+      <circle cx="12" cy="13" r="5" fill="currentColor"/><circle cx="12" cy="59" r="5" opacity=".45"/>
+    </g>)}
+    <path fill="currentColor" d="M128 7 155 22V50L128 65 101 50V22Z"/>
+    <path stroke="white" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" d="m117 36 8 8 15-16"/>
+   </svg>
+   <h2 id="rules-heading">Tournament rules</h2>
+   <ul>
+    <li><Video/><div><b>Live video · 18+ only</b>Joining enables your camera and microphone. Your display name appears in the bracket and on the leaderboard if you win.</div></li>
+    <li><GitFork/><div><b>Single elimination</b>Play starts when the lobby fills. Seats are shuffled and some players may skip the opening round. Win to advance.</div></li>
+    <li><Timer/><div><b>Three minutes per match</b>The clock starts when both players connect. On a draw or timeout, less time spent on turns wins. An exact tie goes to the first seat.</div></li>
+    <li><ShieldCheck/><div><b>Play fair</b>No outside help, cheating or harassment. Leaving a match forfeits it. You have 45 seconds to connect.</div></li>
+   </ul>
+   <button className="btn primary" onClick={accept}>{joining?'Accept and continue':'OK, got it'}</button>
+  </div>
+ </dialog>
+}
+
+function Rankings({leaders}){
+ return <section className="arena-panel rankings">
+  <h2><ChartNoAxesColumn size={20}/>Leaderboard</h2>
+  {leaders.length?<ol>{leaders.map((r,i)=><li key={i}><span>{i+1}</span><bdi>{r.name}</bdi><small>{r.wins} {r.wins===1?'win':'wins'}</small></li>)}</ol>:
+   <div className="no-results"><b>No wins yet</b><p>Winners appear here after each final.</p></div>}
+ </section>
+}
+
+function Hall({list,join,busy,failed}){
+ const [credits,setCredits]=useState(false),[kind,pick]=useState('')
+ const [agreed,agree]=useState(accepted)
+ const [rules,show]=useState(()=>!agreed)
+ const active=list?.mine?.find(r=>!r.finished)
+ const rooms=(list?.rooms||[]).filter(r=>r.practice===credits&&(!kind||kind===r.kind))
+   .sort((a,b)=>b.count-a.count||Object.keys(titles).indexOf(a.kind)-Object.keys(titles).indexOf(b.kind)||a.size-b.size)
+ function enter(room,resume=false){
+   if(!agreed)return show({room,resume})
+   join(room,resume)
+ }
+ function acknowledge(){
+   try{sessionStorage.setItem(rulesKey,'yes')}catch{}
+   agree(true);show(false)
+   if(rules.room)join(rules.room,rules.resume)
+ }
+ return <>
+  {rules&&<Rules dismiss={()=>show(false)} accept={acknowledge} joining={!!rules.room}/>}
+  <div className="hall-heading">
+    <div><h1>Tournaments</h1><p>Single elimination <span>·</span> 3-minute video matches</p></div>
+    <button className="rules-link" onClick={()=>show(true)}><BookOpen size={17}/>Rules</button>
+  </div>
+  {active&&<button className="btn primary resume-cup" disabled={busy} onClick={()=>enter(active,true)}>Resume {titles[active.kind]}</button>}
+  {list?.mine?.filter(r=>r.finished).map(r=><button key={r.id} className="soft" disabled={busy} onClick={()=>join(r,true)}>View {titles[r.kind]} win · {new Date(r.finished).toLocaleDateString()}</button>)}
+  <div className="hall-layout">
+    <section className="arena-panel rooms-panel">
+     <div className="lobby-bar">
+      <div role="group" aria-label="Entry type">{['Free entry','Play credits'].map((text,i)=><button key={text} aria-pressed={credits===!!i} onClick={()=>setCredits(!!i)}>{text}</button>)}</div>
+      <label><select aria-label="Filter by game" value={kind} onChange={e=>pick(e.target.value)}><option value="">All games</option>{Object.entries(titles).map(([key,t])=><option key={key} value={key}>{t}</option>)}</select><ChevronDown size={15}/></label>
+     </div>
+     {credits&&<p className="credit-info">Entry costs 10 play credits. The winner gets half the pot. Credits have no cash value.</p>}
+     <div className="lobby-list">
+       <div className="room-row lobby-key" aria-hidden="true"><span>Game</span><span>Players</span><span>Prize</span><span/></div>
+       {!rooms.length&&<p className="list-status" role="status">{list?'No open lobbies for this game.':failed?'Lobbies unavailable. Retrying…':'Loading open lobbies…'}</p>}
+       {rooms.map(r=><article key={r.id} className="room-row">
+         <div className="game-cell"><GameMark kind={r.kind}/><div><h3>{titles[r.kind]}</h3><small>{r.size} players · {r.practice?'10 credits':'Free entry'}</small></div></div>
+         <div className="seat-cell"><span>{r.count} / {r.size}<span className="sr-joined"> joined</span></span><progress max={r.size} value={r.count} aria-label="Seats filled"/></div>
+         <span className="pool-cell">{r.practice||r.cents?prize(r):'No prize'}</span>
+         <button className="join-row" aria-label={'Join '+titles[r.kind]+' · '+r.size+' players'} disabled={!!active||busy} onClick={()=>enter(r)}>Join</button>
+       </article>)}
+     </div>
+    </section>
+    <aside>
+      <section className="arena-panel hall-status"><h2><i/>Live lobbies</h2>
+       <dl>{[['Open',rooms.length],['Players waiting',rooms.reduce((n,r)=>n+r.count,0)],['Your play credits',list?.balance]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{list?value:'—'}</dd></div>)}</dl>
+      </section>
+      {list&&<Rankings leaders={list.leaders}/>}
+      <p className="join-note">18+ only. Camera and microphone required. Matches start automatically when all seats are filled.</p>
+    </aside>
+  </div>
+ </>
+}
+
 const tournament=(op,cid=null,arg=null)=>rpc('tournament',{op,cid,arg})
 const prize=r=>r.practice?r.size*5+' credits':r.cents?'$'+(r.cents/100).toFixed(2):'Unfunded'
 const stop=stream=>stream?.getTracks().forEach(track=>track.stop())
@@ -62,7 +164,6 @@ function Round({data,stream,refresh,setPlaying,...props}){
 }
 export default function Tournaments({setPlaying,...props}){
  const [list,setList]=useState(null),[data,update]=useState(null),[error,warn]=useState(''),[busy,setBusy]=useState(false)
- const [tab,choose]=useState('Free'),[kind,pick]=useState('chess')
  const media=useRef(null),id=useRef(null),version=useRef(0),alive=useRef(true)
  function release(){stop(media.current);media.current=null}
  async function refresh(op='watch',arg=null){
@@ -118,13 +219,10 @@ export default function Tournaments({setPlaying,...props}){
    finally{setBusy(false)}
  }
  if(data?.game&&media.current)return <Round {...props} key={data.game.id} data={data} stream={media.current} refresh={refresh} setPlaying={setPlaying}/>
- const active=list?.mine?.find(r=>!r.finished)
- const rooms=list?.rooms.filter(r=>r.practice===(tab==='Play credits')&&(r.kind===kind||r.count>0)).sort((a,b)=>b.count-a.count||a.size-b.size)
- const Icon=icons[data?.kind||kind]
  return <section className="page tour">
    {error&&<p className="notice" role="alert">{error}</p>}
    {data?<><div className="cup-hero glass">
-     <span className="medallion">{data.won?<Trophy/>:<Icon/>}</span>
+     <span className="event-emblem">{data.won?<Check/>:<GameMark kind={data.kind}/>}</span>
      <small>{titles[data.kind]} · {data.size} players · {prize(data)}</small>
      <h1>{data.won?'You won the tournament!':data.finished?data.champion?data.champion+' wins!':'Tournament closed':data.out?'Knocked out':data.stage?'Through to the next round':'Waiting for players'}</h1>
      {!data.stage?<><div className="seats">{Array.from({length:data.size},(_,i)=><i key={i} className={i<data.count?'taken':''}/>)}</div>
@@ -134,28 +232,6 @@ export default function Tournaments({setPlaying,...props}){
      <button className="soft" disabled={busy} onClick={leave}><ChevronLeft size={16}/>{data.out||data.finished?'All lobbies':data.stage?'Forfeit tournament':'Leave lobby'}</button>
    </div>
    <Bracket data={data}/>
-   </>:<>
-   <div className="tour-heading"><span className="medallion"><Trophy/></span><div><h1>Tournaments</h1><p>Three minutes per game. One champion.</p></div></div>
-   <div className="tour-tabs">{['Free','Play credits','Leaderboard'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>choose(t)}>{t}</button>)}</div>
-   {active&&<button className="btn primary" disabled={busy} onClick={()=>join(active,true)}>Resume {titles[active.kind]}</button>}
-   {list?.mine?.filter(r=>r.finished).map(r=><button key={r.id} className="soft" disabled={busy} onClick={()=>join(r,true)}>View {titles[r.kind]} win · {new Date(r.finished).toLocaleDateString()}</button>)}
-   {!list?<p role="status">{!error&&'Finding lobbies…'}</p>:tab==='Leaderboard'?<div className="glass standings">
-    <h2><Medal/> Live leaderboard</h2>{list.leaders.length?list.leaders.map((r,i)=><div key={i}><b>{i+1}</b>{r.name}<strong>{r.wins} {r.wins===1?'win':'wins'}</strong></div>):<p>The first champion will appear here.</p>}</div>:<>
-    <div className="game-select">{Object.entries(titles).map(([k,t])=>{const Glyph=icons[k];return <button aria-pressed={kind===k} key={k} onClick={()=>pick(k)}><span className={'art '+k}><Glyph/></span>{t}</button>})}</div>
-    <div className="lobby-heading"><h2><Radio/> Open lobbies</h2>{tab==='Play credits'&&<small><Coins size={16}/>{list.balance} credits</small>}</div>
-    <p>{tab==='Free'?'Free entry. Prize pools grow with confirmed creator contributions.':'Practice wagers only. Play credits have no cash value. Entry costs 10 credits. The champion gets 50% of the pot.'}</p>
-    <div className="lobby-list">{rooms.map(r=>{
-      const Glyph=icons[r.kind]
-      return <article key={r.id} className="glass">
-       <div><span className={'art '+r.kind}><Glyph/></span><h3>{titles[r.kind]}</h3><small><Timer size={15}/>3 min</small></div>
-       <div className="lobby-stats"><span><Users size={17}/> {r.count} / {r.size} joined</span><span><Trophy size={16}/> {prize(r)}</span></div>
-       <div className="seats">{Array.from({length:r.size},(_,i)=><i key={i} className={i<r.count?'taken':''}/>)}</div>
-       <button className="btn primary" disabled={!!active||busy} onClick={()=>join(r)}>{r.practice?'Join for 10 credits':'Join tournament'} <ArrowUpRight size={17}/></button>
-      </article>
-    })}</div>
-    <p className="tour-note">18+ · Joining enables camera and microphone for automatic video rounds. Your display name appears in the bracket and on the winners’ leaderboard.</p>
-    <details className="glass"><summary>How knockout rounds work</summary><p>Seats are shuffled at the start. Some players advance automatically to complete the bracket. Each match starts when both calls connect. Win by the usual game rules. At 3:00 or on a draw, the player who spent less time on their turns advances. An exact tie goes to the first seat. Leaving forfeits the game. Missed connections close after 45 seconds.</p></details>
-   </>}
-   </>}
+   </>:<Hall list={list} join={join} busy={busy} failed={!!error}/>}
  </section>
 }
