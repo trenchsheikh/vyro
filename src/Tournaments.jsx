@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Timer,ChevronLeft,Check,ChevronDown,ChartNoAxesColumn,ShieldCheck,Video,GitFork,X,BookOpen} from 'lucide-react'
+import {UserRound,Timer,ChevronLeft,Check,ChevronDown,ChartNoAxesColumn,ShieldCheck,Video,GitFork,X,BookOpen} from 'lucide-react'
 import {rpc} from './config'
 import Chat from './Chat'
 import {titles} from './games'
@@ -118,16 +118,20 @@ function Bracket({data}){
    return ()=>clearInterval(t)
  },[data.now])
  const total=Math.ceil(Math.log2(data.size))
- return <div className="bracket">{Array.from({length:total},(_,i)=>{
+ return <div className="bracket" role="region" aria-label="Tournament bracket" tabIndex={0}>{Array.from({length:total},(_,i)=>{
    const count=2**(total-i-1)
-   return <section key={i}><strong>{count===1?'Final':count===2?'Semi-finals':count===4?'Quarter-finals':'Opening round'}</strong>
+   return <section key={i}><strong><span>0{i+1}</span>{count===1?'Final':count===2?'Semi-finals':count===4?'Quarter-finals':'Opening round'}</strong>
    <div>{Array.from({length:count},(_,idx)=>{
      const game=data.rounds.find(g=>g.round===i+1&&g.index===idx+1)
      const s=game?Math.max(0,Math.ceil((Date.parse(game.deadline)-Date.parse(data.now)-elapsed)/1000)):0
-     return <article key={idx} className={game?.mine?'mine':''}>
-       <small>{game?game.reason||((game.playing?'Live · ':'Connecting · ')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')):'Up next'}</small>
-       {['a','b'].map((side,n)=><div key={side} className={game?.winner===n?'advanced':''}>{game?game[side]||'—':'TBD'}{game?.winner===n&&<Check size={15}/>}</div>)}
-     </article>
+     return <div key={idx} className="bracket-slot">
+      {game?<article className={game.mine?'mine':''}>
+       <small>{game.reason||((game.playing?'Live · ':'Connecting · ')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))}</small>
+       {['a','b'].map((side,n)=><div key={side} className={game?.winner===n?'advanced':''}><bdi title={game[side]}>{game[side]||'—'}</bdi>{game?.winner===n&&<Check size={15}/>}</div>)}
+      </article>:<article className="open-pair" aria-label={'Pairing '+(idx+1)+' pending'}>
+        <UserRound aria-hidden="true"/>vs<UserRound aria-hidden="true"/>
+      </article>}
+     </div>
    })}</div></section>
  })}</div>
 }
@@ -222,14 +226,16 @@ export default function Tournaments({setPlaying,...props}){
  return <section className="page tour">
    {error&&<p className="notice" role="alert">{error}</p>}
    {data?<><div className="cup-hero glass">
-     <span className="event-emblem">{data.won?<Check/>:<GameMark kind={data.kind}/>}</span>
+     <div className="cup-heading"><span className="event-emblem">{data.won?<Check/>:<GameMark kind={data.kind}/>}</span><div>
      <small>{titles[data.kind]} · {data.size} players · {prize(data)}</small>
      <h1>{data.won?'You won the tournament!':data.finished?data.champion?data.champion+' wins!':'Tournament closed':data.out?'Knocked out':data.stage?'Through to the next round':'Waiting for players'}</h1>
-     {!data.stage?<><div className="seats">{Array.from({length:data.size},(_,i)=><i key={i} className={i<data.count?'taken':''}/>)}</div>
-       <p role="status">{data.count} / {data.size} joined · {data.size-data.count} more to start</p></>:
-       !data.finished&&!data.out&&<p>Stay here. Your next video call starts automatically when the round ends.</p>}
-     {data.won&&<Claim data={data} update={update}/>}
+     </div></div>
+     {!data.stage?<div className="cup-progress">
+       <p role="status"><b>{data.count} / {data.size} joined</b><span>{data.size-data.count} more to start</span></p>
+       <div className="seats" aria-hidden="true">{Array.from({length:data.size},(_,i)=><i key={i} className={i<data.count?'taken':''}/>)}</div>
+     </div>:!data.finished&&!data.out&&<p className="cup-next">Stay here. Your next video call starts automatically when the round ends.</p>}
      <button className="soft" disabled={busy} onClick={leave}><ChevronLeft size={16}/>{data.out||data.finished?'All lobbies':data.stage?'Forfeit tournament':'Leave lobby'}</button>
+     {data.won&&<div className="cup-result"><Claim data={data} update={update}/></div>}
    </div>
    <Bracket data={data}/>
    </>:<Hall list={list} join={join} busy={busy} failed={!!error}/>}
