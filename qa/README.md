@@ -38,3 +38,10 @@ NODE_PATH="$tmp/node_modules" node qa/matching.mjs --relay
 ```
 
 The first test checks both WebRTC endpoints for received audio and decoded video. The second combines local TURN with the isolated accounts and SQL suite. Both use synthetic devices and local credentials. These checks do not use Cloudflare, a hosted Supabase account, or two physical networks.
+
+For the full two-player game run use a local coturn binary with
+`COTURN="$(command -v turnserver)" node qa/matching.mjs --relay`.
+The test starts a loopback-only relay with temporary credentials, uses desktop
+and phone-sized Chromium contexts and checks a declined invitation, all four
+games, chat alongside chess and call teardown. The older node-turn fixture
+can time out when Chromium refreshes its channel binding during longer calls.

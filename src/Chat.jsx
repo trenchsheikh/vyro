@@ -1,3 +1,5 @@
+import {arcade} from './games'
+import {Games,GameButton} from './Games.jsx'
 import {PeerProfile} from './Social'
 import {useEffects} from './Effects'
 import MatchGlobe from './MatchGlobe'
@@ -121,6 +123,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   const fail=message=>{if(!s.closed)finish(message)}
   if(!s.id){
    s.id=data.match_id
+   s.games=arcade(data.initiator)
    setPeer(data.peer)
    setStage('talk')
    s.receive=connect(s,media.current,data.initiator,
@@ -159,6 +162,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   const key=e=>{
    if(e.key==='Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]') && (session.current||media.current)){
     e.preventDefault()
+    if(session.current?.games?.get().open)return session.current.games.toggle()
     finish()
    }
   }
@@ -188,6 +192,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   s.closed=true
   clearTimeout(s.timer)
   clearInterval(s.check)
+  s.games?.dispose()
   s.cancel?.()
   s.detach?.()
   if(s.id)remember({id:s.id,time:Date.now()})
@@ -218,8 +223,11 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    pause(!media.current.getVideoTracks()[0]?.enabled)
   }
   window[s.key]=media.current
+  s.games=arcade(!invite)
+  s.games.attach(text=>ch.postMessage({type:"game",text}))
   ch.onmessage=({data})=>{
    if(session.current!==s)return;
+   if(data.type==='game'&&s.linked)return s.games.receive(data.text)
    if(data.type==='end')return finish('The other tab left the chat.');
    if(data.type==='join'&&!invite&&!s.linked)ch.postMessage({type:'accept',info:me});
    if((data.type===(invite?'accept':'join'))&&!s.linked){s.linked=true;clearTimeout(s.timer);setPeer(data.info);setStage('talk')
@@ -350,6 +358,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <div className={'conversation '+(panel||'')}>
  {compact?<div className="above-call">
   <button className="hangup" aria-label="End" onClick={()=>finish()}><PhoneOff size={19}/></button>
+  <GameButton hub={session.current.games}/>
   {safetyButtons}
  </div>:<div className="people"><PeerProfile key={session.current?.id} matchId={session.current?.id} peer={peer}><Person info={peer}/></PeerProfile><Person self info={me}/></div>}
  {compact&&!panel&&<div className="caller"><PeerProfile key={session.current?.id} matchId={session.current?.id} peer={peer}><Person info={peer}/></PeerProfile></div>}
@@ -363,6 +372,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {chatForm}
  </div>}
  {error&&<small role="alert">{error}</small>}
+ <Games hub={session.current.games} name={peer.display_name}/>
  {compact?<div className="call-dock">
  <button aria-label="Open chat" aria-pressed={panel==='write'} onClick={()=>{panelTo(panel==='write'?'':'write')}}><MessageCircle/></button>
  <button aria-label="Chat history" aria-pressed={panel==='history'} onClick={()=>panelTo(panel==='history'?'':'history')}><History/></button>
@@ -370,6 +380,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <Reactions send={send} busy={busy}/>
  {!local&&<button className="skip" aria-label="Next" onClick={start}>Next <SkipForward size={16}/></button>}
  </div>:<div className="chattools">
+ <GameButton hub={session.current.games}/>
  <button aria-label="Open chat" aria-expanded={!!panel} onClick={()=>panelTo(panel?'':'history')}><MessageCircle size={18}/>Messages</button>
  <Reactions send={send} busy={busy}/>
  {local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>}

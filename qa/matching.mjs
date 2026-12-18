@@ -1,3 +1,4 @@
+import {spawn} from 'node:child_process'
 // Offline app integration. Never points at a deployed site or a hosted database.
 // Run from the repo root with node qa/matching.mjs. See qa/README.md for scope.
 import assert from 'node:assert/strict'
@@ -14,10 +15,20 @@ import {randomUUID,randomInt} from 'node:crypto'
 const native=process.argv.includes('--relay')
 const port=randomInt(20000,30000)
 const password=randomUUID()
-const relayServer=native?new (createRequire(import.meta.url)('node-turn'))({
+// Optional loopback coturn for long-lived SCTP + media tests.
+let turn
+const relayServer=!native?null:process.env.COTURN?{
+  start(){
+    turn=spawn(process.env.COTURN,['-n','--listening-ip=127.0.0.1','--relay-ip=127.0.0.1',
+      '--listening-port='+port,'--realm=localhost','--lt-cred-mech','--user=veyro:'+password,
+      '--allow-loopback-peers','--no-cli','--no-tls','--no-dtls','--no-tcp','--no-tcp-relay',
+      '--relay-threads=1','--pidfile=','--log-file=stdout'],{stdio:'ignore'})
+  },
+  stop(){turn?.kill()}
+}:new (createRequire(import.meta.url)('node-turn'))({
   listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],listeningPort:port,
   authMech:'long-term',credentials:{veyro:password},debugLevel:'OFF'
-}):null
+})
 const origin='http://127.0.0.1:5195'
 const accounts=['Hana','Jules','Sam'].map((name,i)=>({
   guest:i<2,id:'00000000-0000-4000-8000-00000000000'+(i+1),name,
@@ -77,7 +88,7 @@ function installFixtures(account){
   const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
   navigator.mediaDevices.getUserMedia=async constraints=>{
     if(window.denyCapture)throw new DOMException('Denied','NotAllowedError')
-    const stream=await capture(constraints)
+    const stream=await capture(account.native&&constraints.video?{...constraints,video:{width:320,height:240,frameRate:12}}:constraints)
     window.tracks.push(...stream.getTracks())
     return stream
   }
@@ -122,7 +133,7 @@ function installFixtures(account){
 
 async function participant(account,desktop){
   const page=await browser.newPage({viewport:desktop?{width:1280,height:820}:{width:390,height:844},reducedMotion:'reduce'})
-  page.setDefaultTimeout(12000)
+  page.setDefaultTimeout(native?30000:12000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(installFixtures,{...account,native})
   // No Realtime server is running. Exercise polling recovery.
@@ -180,7 +191,7 @@ try{
   const config={envFile:false,build:{outDir},logLevel:'error'}
   await build(config)
   server=await preview({...config,preview:{port:5195,strictPort:true,host:'127.0.0.1'}})
-  browser=await chromium.launch({executablePath:await bin.executablePath(),args:[...bin.args,'--allow-loopback-in-peer-connection','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+  browser=await chromium.launch({executablePath:await bin.executablePath(),args:[...bin.args,'--disable-gpu','--allow-loopback-in-peer-connection','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
   const a=await participant(accounts[0],true)
   const b=await participant(accounts[1],false)
   assert.notEqual(a.context(),b.context())
@@ -237,6 +248,41 @@ try{
     await b.waitForFunction(color,false,{polling:200})
     await button(a,'Close effects').click()
     console.log('Remote decoded color → mono → color passed')
+  }
+  if(native){
+    const click=(p,n)=>button(p,n).first().click()
+    for(const [title,first,second] of [['Chess','e2','e4'],['Memory Pairs','Card 1','Card 2'],['Four in a Row','Column 2','Column 3'],['Tic-Tac-Toe','Square 1','Square 2']]){
+      if(!await a.locator('.arcade').count())await click(a,'Games')
+      await click(a,'Invite to '+title)
+      if(title==='Chess'){
+        await click(b,'Decline')
+        await a.getByText('Invitation declined').waitFor()
+        await click(a,'Invite to '+title)
+      }
+      await click(b,'Accept')
+      for(const page of [a,b])await page.locator('.tiles').waitFor()
+      if(title==='Chess'){
+        for(const page of [a,b]){
+          await click(page,page===a?'Open chat':'Chat history')
+        }
+        await a.getByLabel('Message',{exact:true}).fill('Game on!')
+        await click(a,'Send')
+        await b.locator('.transcript').getByText('Game on!').waitFor()
+      }
+      await click(a,first)
+      await click(['Chess','Memory Pairs'].includes(title)?a:b,second)
+      if(title==='Chess'){
+        await click(b,'e7')
+        await click(b,'e5')
+        await a.locator('[aria-label=e5] svg.b').waitFor()
+        for(const page of [a,b])await click(page,'Close chat')
+      }else if(title==='Memory Pairs')await b.locator('.tiles .up').nth(1).waitFor()
+      else await a.locator('.tiles .seat1').waitFor()
+      await click(b,'Leave game')
+      await a.getByText('Game ended').waitFor()
+      console.log('Synced',title)
+    }
+    await click(a,'Minimise games')
   }
   for(const action of ['relay','signal']){
     const requests=calls.filter(c=>c.action===action)

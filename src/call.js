@@ -29,7 +29,8 @@ function checked(description, type) {
   const media = lines.filter(line => /^m=/i.test(line))
   if (!candidates.length || candidates.length > 64 ||
       !candidates.every(line => /^a=candidate:\S+ [12] (?:udp|tcp) \d+ [0-9a-f:.]+ \d+ typ relay(?: |$)/i.test(line)) ||
-      media.length !== 2 || !media.some(line => line.startsWith('m=audio ')) ||
+      (media.length !== 2 && !(media.length === 3 &&
+        media.some(line => /^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel$/.test(line)))) || !media.some(line => line.startsWith('m=audio ')) ||
       !media.some(line => line.startsWith('m=video '))) throw Error('Invalid relay description.')
   // Never forward a local related address even if a browser supplies one.
   return { type, sdp: sdp.replace(/ raddr \S+ rport \d+/gi, ' raddr 0.0.0.0 rport 0') }
@@ -116,6 +117,12 @@ export async function connect(s, stream, initiator, send, onTrack, fail, { supab
       onTrack(event.streams[0])
     }
     pc.onconnectionstatechange = pc.oniceconnectionstatechange = stateChange
+    if (s.games && pc.createDataChannel) {
+      const channel = pc.createDataChannel('veyro-games', { negotiated: true, id: 8 })
+      channel.onopen = () => s.games.attach(text => channel.send(text))
+      channel.onmessage = e => s.games.receive(e.data)
+      channel.onclose = channel.onerror = s.games.offline
+    }
     if (initiator) await publish()
   } catch {
     return end('Could not start a relayed call. Check your network or try again.')

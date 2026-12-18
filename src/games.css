@@ -1,0 +1,113 @@
+.game-launch{position:relative}
+.game-launch i{position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#48efc0}
+.room .talk button.game-launch[aria-expanded=true]{background:#7540ee;color:white}
+.talk:has(.arcade){--game-w:min(41%,460px)}
+.talk:not(.immersive):has(.arcade) .screens{margin-right:calc(var(--game-w) + 12px)}
+.room .talk:not(.immersive):has(.arcade) .chat-body{right:calc(var(--game-w) + 12px);width:calc(100% - var(--game-w) - 12px);height:min(36%,275px);bottom:84px}
+.talk:not(.immersive):has(.arcade):has(.chat-body) .screens{margin-bottom:min(calc(36% + 12px),287px)}
+.arcade{
+ --tint:#bda5ff;--layer:#b99aff12;--rule:#b99aff33;
+ position:absolute;right:0;bottom:84px;z-index:6;width:var(--game-w);
+ max-height:calc(100% - 84px);overflow:auto;overscroll-behavior:contain;
+ color:#fbf9ff;background:linear-gradient(145deg,#261e42,#151327 72%);
+ border:1px solid var(--rule);border-radius:24px;padding:16px;
+ box-shadow:0 12px 36px #09021e38,inset 0 1px #ffffff16;
+}
+[data-theme=light] .arcade{--layer:#7552d80e;--tint:#663bbf;--rule:#5937a125;background:#fff;color:#231945}
+.arcade button{color:inherit;display:flex;align-items:center;justify-content:center;border-radius:14px;gap:6px;background:var(--layer);font-weight:650;min-height:36px;padding:0 14px;font-size:14px}
+.arcade button:not(:disabled):hover{filter:brightness(1.15);box-shadow:inset 0 0 0 2px #aa87ff}
+.arcade button:not(:disabled):active{transform:scale(.97)}
+.game-title,.game-status,.game-actions,.invitation div{display:flex;align-items:center;gap:9px}
+.game-title{font-weight:750;letter-spacing:-.03em;font-size:19px}
+.game-title>svg,.game-status b,.game-sub{color:var(--tint)}
+.game-title button{margin-left:auto;padding:0;width:36px;border-radius:50%}
+.game-sub,.game-status{font-size:14px;margin:10px 0 14px;overflow-wrap:anywhere}
+.game-status{justify-content:space-between}
+.game-status span{font-size:12px;text-align:right}
+.game-list{display:grid;gap:9px}
+.game-list button{justify-content:start;gap:13px;padding:11px;text-align:left;border:1px solid var(--rule);font-size:16px;transition:transform .15s}
+.game-list button>svg{margin-left:auto;opacity:.6}
+.game-list small{display:block;font-weight:450;opacity:.7;font-size:12px;margin-top:2px}
+.art{width:48px;height:48px;color:white;border-radius:15px;box-shadow:inset 0 2px 2px #ffffff5c,0 4px 9px #15102324;display:grid;place-items:center;background:linear-gradient(145deg,#ac88ff,#6636dd)}
+.art.four{background:linear-gradient(145deg,#ff9873,#e83e66)}
+.art.pairs{background:linear-gradient(145deg,#29dabe,#007e84)}
+.art.three{background:linear-gradient(145deg,#78beff,#3452ea)}
+.invitation{display:grid;justify-items:center;gap:18px;text-align:center;padding:20px 0;overflow-wrap:anywhere}
+.invitation strong{max-width:260px}
+.arcade .yes{background:linear-gradient(120deg,#8f5dfd,#7037dc);color:white}
+.game-actions{justify-content:center;margin-top:12px}
+.tiles{position:relative;display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,max(200px,calc(var(--view,100dvh) - 380px)));margin:auto;border-radius:13px;overflow:hidden;container-type:inline-size}
+.arcade .tiles button{position:relative;min-height:0;min-width:0;aspect-ratio:1;width:100%;border-radius:0;opacity:1;padding:0;cursor:pointer}
+.arcade .tiles button:disabled{cursor:default}
+.tiles svg{width:80%;height:80%}
+.arcade .chess button{background:#ede5ff;color:#6447a5}
+.arcade .chess .dark{background:#8967cc;color:#fff}
+.arcade .chess .lit{background:#ffcd6d;color:#673822}
+.chess svg{filter:drop-shadow(0 2px 1px #2109533b)}
+.chess .w{color:#fff;fill:white;filter:drop-shadow(0 0 1.5px #251344) drop-shadow(0 1px 1px #251344)}
+.chess .b{color:#221238;fill:#221238}
+.chess small{position:absolute;top:2%;left:4%;font-size:2.2cqw;font-weight:700}
+.chess .file{inset:auto 4% 1% auto}
+.target:after{content:'';position:absolute;width:26%;height:26%;background:#4623818c;border-radius:50%}
+.target:has(svg):after{width:90%;height:90%;border:3px solid #ffaf45;background:none}
+.promote{position:absolute;inset:0;background:#100626be;display:flex;align-items:center}
+.promote button{flex:1}
+.tiles.three,.tiles.pairs{grid-template-columns:repeat(3,1fr);gap:2%}
+.tiles.pairs{grid-template-columns:repeat(4,1fr)}
+.tiles:is(.three,.pairs) button{border-radius:14%;border:1px solid var(--rule)}
+.tiles.three svg{width:63%}
+.tiles.pairs button{font-size:12cqw;background:linear-gradient(135deg,#9971ff,#5931b6);color:white;box-shadow:inset 0 2px #ffffff40}
+.tiles.pairs svg{width:38%;opacity:.8}
+.tiles.pairs .up{background:var(--layer)}
+.tiles.four{grid-template-columns:repeat(7,1fr);background:#7650cf;padding:1%}
+.tiles.four i{width:84%;height:84%;background:#241446;box-shadow:inset 0 3px 4px #11052c66;border-radius:50%}
+.tiles .seat0{color:#ff7763;border-color:currentColor}
+.tiles .seat1{color:#21c7a6;border-color:currentColor}
+.tiles.pairs .seat0{border:3px solid #ff7763}
+.tiles.pairs .seat1{border:3px solid #21c7a6}
+.tiles.four :is(.seat0,.seat1) i{background:currentColor;box-shadow:inset 0 3px 3px #fff6,inset 0 -4px 3px #0002}
+.tiles .won{box-shadow:inset 0 0 0 3px #ffd453}
+@media(prefers-reduced-motion:no-preference){
+ .tiles.four .latest i{animation:disc-in .22s ease-out}
+ .tiles.pairs .up{animation:flip-in .2s ease-out}
+ @keyframes disc-in{from{transform:translateY(-100%)}}
+ @keyframes flip-in{from{transform:rotateY(80deg)}}
+}
+.immersive:has(.arcade){--space:0px}
+.immersive:has(.arcade) .caller,.talk:has(.arcade) .emptychat{display:none}
+.immersive:has(.arcade) .screens{bottom:calc(var(--bar) + var(--space) + min(54dvh,440px))}
+.immersive:has(.arcade) .mirror{max-height:70%;width:min(23vw,104px)}
+.immersive .arcade{width:min(96%,410px);margin:auto;left:0;bottom:calc(var(--bar) + var(--space));max-height:min(54dvh,440px);padding:10px 14px}
+.immersive .tiles{width:min(100%,max(176px,calc(min(54dvh,440px) - 135px)))}
+.immersive .game-status,.immersive .game-actions{margin:5px 0}
+.immersive .game-list{grid-template-columns:1fr 1fr}
+.immersive .game-list button{flex-direction:column;text-align:center;font-size:14px;gap:6px;padding:8px 2px}
+.immersive .game-list button>svg{display:none}
+.immersive:has(.arcade):has(.chat-body){--space:115px}
+.immersive:has(.arcade):has(.history){--space:175px}
+.room .immersive:has(.arcade) .chat-body{height:var(--space);padding:7px 12px;gap:3px;bottom:var(--bar)}
+@media(max-width:960px){
+ .talk:not(.immersive) .chattools>button{font-size:0;gap:0}
+}
+@media(max-height:690px){
+ .immersive:has(.arcade) .screens{bottom:var(--bar)}
+ .immersive .arcade{max-height:calc(100% - var(--space) - var(--bar) - 62px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .immersive .arcade{left:auto;width:45%;bottom:var(--bar);max-height:calc(100% - var(--bar))}
+ .room .immersive:has(.arcade) .chat-body{right:46%}
+ .immersive:has(.arcade) .screens{right:46%;bottom:var(--bar)}
+}
+/* Preserve a strip of live video above the board on shorter phones. */
+@media(orientation:portrait){
+ .immersive:has(.arcade){
+   --board-space:min(54dvh,440px,max(176px,calc(var(--view) - var(--bar) - var(--space) - 126px)));
+ }
+ .immersive:has(.arcade) .screens{bottom:calc(var(--bar) + var(--space) + var(--board-space))}
+ .immersive .arcade{max-height:var(--board-space)}
+ .immersive .tiles{width:min(100%,max(176px,calc(var(--board-space) - 135px)))}
+}
+@media(max-width:360px){
+ .immersive .above-call{left:6px;gap:4px}
+ .immersive .above-call button{width:36px;height:36px}
+}
