@@ -11,7 +11,7 @@ try{
  assert.match(await page.locator('blockquote').innerText(),/song/);
  page.setDefaultTimeout(5000);
  await page.getByRole('button',{name:'Start video chat'}).first().click();
- await page.getByLabel('Your country').selectOption('GB');
+ await page.getByRole('button',{name:'Location',exact:true}).click();await page.getByText('Stay Worldwide').click();
  await page.getByRole('button',{name:'Boy'}).click();
  for(const [width,height] of [[1440,900],[320,568],[844,390],[390,844]]){
   await page.setViewportSize({width,height});
@@ -22,15 +22,16 @@ try{
  const popup=page.waitForEvent('popup');
  await page.getByText('Preview in two tabs').click();
  const second=await popup;second.setDefaultTimeout(5000);
- await second.getByLabel('Your country').selectOption('JP');await second.getByText('Girl',{exact:true}).click();await second.getByText('Enable camera & mic').click();await second.getByText('Join preview').click();
- await page.getByText('Japan · Girl').waitFor();await second.getByText('United Kingdom · Boy').waitFor();
+ await second.getByText('Girl',{exact:true}).click();await second.getByText('Enable camera & mic').click();await second.getByText('Join preview').click();
+ await page.getByText('Worldwide · Girl').waitFor();await second.getByText('Worldwide · Boy').waitFor();
  for(const tab of [page,second]){await tab.bringToFront();await tab.waitForFunction(()=>{const v=document.querySelector('video');return v.videoWidth>0&&v.srcObject?.getAudioTracks().length===1},null,{timeout:14000,polling:100})}
  await page.getByLabel('Mute',{exact:true}).click();await page.getByLabel('Unmute').click();await page.getByLabel('Pause camera').click();await page.getByLabel('Resume camera').click();
  for(const [from,to,body] of [[page,second,'Hi there'],[second,page,'Welcome to Tokyo']]){
- await from.getByRole('textbox').fill(body);await from.getByRole('button',{name:'Send'}).click();await to.getByText(body).waitFor();
+ if(await from.getByLabel('Open chat').isVisible())await from.getByLabel('Open chat').click()
+ await from.getByRole('textbox').fill(body);await from.getByRole('button',{name:'Send'}).click();await to.getByText(body,{exact:false}).waitFor();
  }
  await page.screenshot({path:'/tmp/talk.png'});await page.evaluate(()=>window.testTracks=document.querySelector('.mirror video').srcObject.getTracks());
- await second.getByText('End',{exact:true}).click();await page.getByText('The other tab left the chat.').waitFor();
+ await second.getByRole('button',{name:'End',exact:true}).click();await page.getByText('The other tab left the chat.').waitFor();
  assert.ok(await page.evaluate(()=>window.testTracks.every(t=>t.readyState==='ended')));await page.goto(url+'/#home');await page.getByText('Start video chat').first().waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
  assert.deepEqual(errors,[]);console.log('Passed mobile, desktop and two-way chat');
 }finally{await b.close()}

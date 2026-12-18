@@ -1,10 +1,14 @@
 import {search,watchRoom} from './roomSession'
 import './room.css'
+import './mobile-call.css'
+import Location from './Location'
+import {Reactions,Overlays,useCallLayout} from './CallTools'
+import {Maximize2,Minimize2,History,MessageCircle,PhoneOff,SkipForward} from 'lucide-react'
 import {connect} from './call'
 import {useState,useRef,useEffect} from 'react';
 import {Mic,MicOff,Video,VideoOff,ArrowRight,SendHorizontal,Earth,Flag,Ban,Mars,Venus,UserRound,ChevronDown,MessagesSquare,Shuffle,X} from 'lucide-react';
 import {api} from './api';
-import {countries,countryName,supabase,regions} from './config';
+import {countryName,supabase,regions} from './config';
 import {matchingPreference} from './matching';
 const flags=import.meta.glob('../node_modules/flag-icons/flags/4x3/*.svg',{query:'?url',import:'default',eager:true});
 function Badge({code}){
@@ -14,14 +18,19 @@ function Badge({code}){
 function Person({info,self}){
  return <div className="person"><Badge code={info.country}/><div><strong>{self?'You':info.display_name}</strong><small>{countryName(info.country)}{info.gender!=='Hidden'&&info.gender?' · '+info.gender:''}</small></div></div>
 }
-const options=countries.filter(c=>c[0]!=='OTHER').map(([code,name])=><option key={code} value={code}>{name}</option>);
-export default function Chat({profile,user,guest,openAuth,refresh}){
+export default function Chat({profile,user,guest,openAuth,refresh,country,setCountry,pref,setPref}){
  const p=profile?.profile
  const previewGuest=guest&&!user
  const eligible=profile?.live_eligible===true&&!p?.suspended
  const paused=import.meta.env.RELAY_UNAVAILABLE || profile?.matching_enabled===false
- const [country,setCountry]=useState(''),[gender,setGender]=useState('Hidden'),[pref,setPref]=useState('');
+ const [gender,setGender]=useState('Hidden');
  const [stage,setStage]=useState('setup'),[peer,setPeer]=useState(null),[draft,write]=useState(''),[messages,setMessages]=useState([]),[error,warn]=useState(''),[busy,setBusy]=useState(false),[report,setReport]=useState(false);
+ const {root,pip,move,compact,phone,expanded,toggle:expand,panel,panelTo}=useCallLayout(stage)
+ const previouslyEnabled=useRef(false),input=useRef(null),sequence=useRef(0)
+ function append(items){
+  const batch=items.map(m=>({...m,key:++sequence.current,until:Date.now()+10000}))
+  setMessages(old=>old.concat(batch))
+ }
  const session=useRef(null),feed=useRef(null);
  const local=!supabase
  const token=local?new URLSearchParams(location.hash.split('?')[1]).get('preview'):null
@@ -68,7 +77,9 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
    if(id!==generation.current){stream.getTracks().forEach(t=>t.stop());return}
    self.current.srcObject=media.current=stream
    stream.getTracks().forEach(t=>t.onended=()=>{if(media.current===stream)finish('Device disconnected. Reconnect to try again.')})
+   previouslyEnabled.current=true
    setReady(true)
+   return true
   }catch(e){warn(e.name==='NotAllowedError'?'Allow camera and microphone in site settings, then retry.':'Camera or mic unavailable. Check your devices and close other calls.')}
   finally{if(id===generation.current)setBusy(false)}
  }
@@ -104,11 +115,11 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
   }
   if(data.messages?.length){
    s.after=data.messages.at(-1).id
-   setMessages(old=>old.concat(data.messages).slice(-300))
+   append(data.messages)
   }
  }
- const me={display_name:p?.display_name||'Guest',country,gender};
- useEffect(()=>{if(p)setCountry(c=>c||(p.country==='OTHER'?'':p.country))},[p?.country]);
+ const me={display_name:p?.display_name||'Guest',country:country||'OTHER',gender};
+
  useEffect(()=>{
   if(paused)finish('Live matching is paused. Check again later.')
  },[paused])
@@ -125,7 +136,7 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
   }
   const leave=()=>finish()
   const key=e=>{
-   if(e.key==='Escape' && !dialog.current?.open && (session.current||media.current)){
+   if(e.key==='Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]') && (session.current||media.current)){
     e.preventDefault()
     finish()
    }
@@ -146,7 +157,8 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
    release()
   }
  },[])
- useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[messages])
+ useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[messages,panel])
+ useEffect(()=>{if(panel==='write')input.current?.focus()},[panel])
  useEffect(()=>{if(report)dialog.current?.showModal()},[report])
  function stop(){
   const s=session.current
@@ -200,13 +212,13 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
      },1500)
     }catch{finish('Reopen the preview in this browser.')}}
 
-   if(data.type==='message'&&s.linked)setMessages(old=>[...old.slice(-299),{body:data.body}]);
+   if(data.type==='message'&&s.linked)append([{body:data.body}]);
   };
   s.timer=setTimeout(()=>{if(!s.closed)finish('Preview expired. Try again with both tabs open.')},90000);
   if(invite)ch.postMessage({type:'join',info:me});
   else if(!(s.other=window.open(location.origin+location.pathname+'#chat?preview='+token,'_blank')))finish('Allow pop-ups to open the other side of the preview.');
  }
- function start(){
+ async function start(){
   if(saving.current||session.current&&!session.current.id)return
   if(!local&&previewGuest)return ready?release():enable()
   if(!local&&!user)return openAuth('login')
@@ -216,8 +228,11 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
    return
   }
   if(!local&&!eligible){location.hash='profile';return}
-  if(!ready)return enable()
-  if(!country&&!user?.is_anonymous)return warn('Choose your country first.')
+  if(!ready){
+   if(busy)return
+   if(!previouslyEnabled.current||local)return enable()
+   if(!await enable())return
+  }
   if(!invite&&!media.current?.active)return finish('Please enable your camera again.')
   stop()
   const s=session.current={after:0,realtime:online.current}
@@ -230,16 +245,16 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
   search(s,api,{country:country||'OTHER',gender,...matchingPreference(kind,pref,profile.premium)},
    data=>matched(s,data),finish)
  }
- async function send(e){
-  e.preventDefault()
-  const body=draft.trim(),s=session.current
+ async function send(e,reaction){
+  e?.preventDefault()
+  const body=reaction||draft.trim(),s=session.current
   if(!body||busy||!s||s.sending)return
   s.sending=true
   setBusy(true);warn('')
   try{
    if(local)s.channel.postMessage({type:'message',body})
    else await api('send',{match_id:s.id,body})
-   if(!s.closed){setMessages(old=>[...old.slice(-299),{body,mine:true}]);write('')}
+   if(!s.closed){append([{body,mine:true}]);if(!reaction){write('');if(panel==='write')panelTo('')}}
   }catch(e){if(!s.closed)warn(e.message)}
   finally{if(!s.closed){s.sending=false;setBusy(false)}}
  }
@@ -266,41 +281,67 @@ export default function Chat({profile,user,guest,openAuth,refresh}){
   finally{clearTimeout(timeout);saving.current=false;setSavingReport(false)}
  }
  const lastReport=last&&!local&&<button className="last-report" onClick={()=>openSafety('report',last.id)}><Flag size={14}/>Report last chat</button>
- return <section className={'studio '+stage}>
+ const devices=ready&&media.current&&<>
+  <button aria-label={muted?'Unmute':'Mute'} aria-pressed={muted} onClick={()=>toggle('audio')}>{muted?<MicOff/>:<Mic/>}</button>
+  <button aria-label={off?'Resume camera':'Pause camera'} aria-pressed={off} onClick={()=>toggle('video')}>{off?<VideoOff/>:<Video/>}</button>
+ </>
+ const safetyButtons=!local&&<>
+  <button aria-label="Report" onClick={()=>openSafety('report',session.current?.id)}><Flag size={17}/>{!compact&&'Report'}</button>
+  <button aria-label="Block" onClick={()=>openSafety('block',session.current?.id)}><Ban size={17}/>{!compact&&'Block'}</button>
+ </>
+ const chatForm=<form className="composer" onSubmit={send}>
+  {!compact&&<Reactions send={send} busy={busy}/>}
+  <input ref={input} placeholder="Write a message…" aria-label="Message" maxLength={1000} value={draft} onChange={e=>write(e.target.value)} readOnly={busy} autoComplete="off"/>
+  <button aria-label="Send" disabled={!draft.trim()||busy}><SendHorizontal size={21}/></button>
+ </form>
+ return <section ref={root} className={'studio '+stage+(compact?' immersive':'')+(expanded?' expanded':'')}>
  <div className="screens">
  <div className="screen">
  {stage!=='talk'&&lastReport}
+ {stage==='talk'&&!phone&&!compact&&<button className="expand-call" aria-label="Full screen" onClick={expand}><Maximize2 size={18}/></button>}
  <video ref={remote} muted={local} playsInline autoPlay onPlaying={e=>{if(e.currentTarget.srcObject)show(true)}}/>
  {!seen&&<div className="standby"><MessagesSquare/><strong>{peer?'Connecting…':stage==='waiting'?'Searching…':'Your next match'}</strong></div>}
+ {stage==='talk'&&<Overlays messages={messages} name={peer.display_name} compact={compact&&panel!=='history'}/>}
  {blocked&&<button className="btn primary" onClick={()=>play(session.current,remote.current.srcObject)}>Play call</button>}
  </div>
- <div className="screen mirror">
+ <div className="screen mirror" ref={pip} {...move}>
  <video ref={self} playsInline muted autoPlay/>
  {(!ready||off)&&<div className="standby"><VideoOff/><strong>{ready?'Camera paused':'Camera off'}</strong></div>}
- <div className="devices">
- {ready&&media.current?<><button aria-label={muted?'Unmute':'Mute'} aria-pressed={muted} onClick={()=>toggle('audio')}>{muted?<MicOff/>:<Mic/>}</button>
- <button aria-label={off?'Resume camera':'Pause camera'} aria-pressed={off} onClick={()=>toggle('video')}>{off?<VideoOff/>:<Video/>}</button>
- {stage==='setup'&&<button aria-label="Stop preview" onClick={release}><X/></button>}</>:null}
- </div>
+ {!compact&&<div className="devices">{devices}{ready&&stage==='setup'&&<button aria-label="Stop preview" onClick={()=>{previouslyEnabled.current=false;release()}}><X/></button>}</div>}
  </div></div>
  <div className="desk">
  {stage==='setup'?<div className="onboard">
  <div className="welcome"><h1>{guest||user?.is_anonymous?'Hi, '+(guest||p?.display_name||'guest')+'!':'Ready to talk?'}</h1><p>18+ only · Be kind. No nudity or harassment.</p></div>
  <div className="fields">
- <label>Your country<div className="pick"><Badge code={country}/><select aria-label="Your country" value={country} onChange={e=>{setCountry(e.target.value);warn('')}}><option value="">{user?.is_anonymous?'Prefer not to say':'Select country'}</option>{options}</select><ChevronDown size={17}/></div></label>
+ <Location country={country} setCountry={setCountry} pref={pref} setPref={setPref} premium={profile?.premium}/>
  <div><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Hidden',UserRound]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
- {profile?.premium&&<label>Match with<select value={pref} onChange={e=>setPref(e.target.value)}><option value="">Worldwide</option>{regions.map(r=><option key={r}>{r}</option>)}{options}</select></label>}
- <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':!local&&!profile?'Check access':paused?'Check availability':!local&&!eligible?'View verification status':!ready?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
+ <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':!local&&!profile?'Check access':paused?'Check availability':!local&&!eligible?'View verification status':!ready&&(!previouslyEnabled.current||local)?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
  <small role="status">{error||(previewGuest?'Offline preview. Leave and rejoin to connect.':!local&&!user?'Continue as a guest or sign in.':local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':!profile?'Checking access. Retry if needed.':'Ages are self-reported. End or report any unsafe chat.')}</small>
- </div></div>:stage==='waiting'?<div className="waitingbox"><MessagesSquare size={44}/><h2>{local?'Waiting for the other tab…':'Finding a match…'}</h2><p>{local?'Complete the second profile in this browser.':pref?'Waiting for someone in '+countryName(pref).replace('Worldwide',pref)+'.':'Searching worldwide.'}</p><button className="btn secondary" onClick={()=>finish()}>Cancel</button></div>:
- <div className="conversation">
- <div className="people"><Person info={peer}/><Person self info={me}/></div>
+ </div></div>:stage==='waiting'?<div className="waitingbox"><MessagesSquare size={44}/><h2>{local?'Waiting for the other tab…':'Finding a match…'}</h2><p>{local?'Complete the second profile in this browser.':pref?'Waiting for someone in '+(regions.includes(pref)?pref:countryName(pref))+'.':'Searching worldwide.'}</p><button className="btn secondary" onClick={()=>finish()}>Cancel</button></div>:
+ <div className={'conversation '+(panel||'')}>
+ {compact?<div className="above-call">
+  <button className="hangup" aria-label="End" onClick={()=>finish()}><PhoneOff size={19}/></button>
+  {safetyButtons}
+  {expanded&&<button aria-label="Exit full screen" onClick={expand}><Minimize2 size={19}/></button>}
+ </div>:<div className="people"><Person info={peer}/><Person self info={me}/></div>}
+ {compact&&!panel&&<div className="caller"><Person info={peer}/></div>}
+ {(!compact||panel)&&<div className="chat-body">
+ {compact&&<div className="chat-head"><strong>{panel==='history'?'Chat history':'Message'}</strong><button aria-label="Close chat" onClick={()=>panelTo('')}><X size={18}/></button></div>}
+ {(!compact||panel==='history')&&<>
  <div className="transcript" ref={feed} role="log" aria-label="Messages">
  {!messages.length&&<div className="emptychat"><MessagesSquare size={36}/><h2>Say hello to {peer.display_name}</h2><button onClick={()=>write('Hey! What’s your favourite place in '+countryName(peer.country)+'?')}>Try an opener <Shuffle size={15}/></button></div>}
- {messages.map((m,i)=><div key={i} className={m.mine?'outgoing':'incoming'}><small>{m.mine?'You':peer.display_name}</small><div dir="auto">{m.body}</div></div>)}</div>
+ {messages.map((m,i)=><div key={m.key} className={m.mine?'outgoing':'incoming'}><small>{m.mine?'You':peer.display_name}</small><div dir="auto">{m.body}</div></div>)}</div>
+ </>}
+ {chatForm}
+ </div>}
  {error&&<small role="alert">{error}</small>}
- <form className="composer" onSubmit={send}><input placeholder="Write a message…" aria-label="Message" maxLength={1000} value={draft} onChange={e=>write(e.target.value)} readOnly={busy} autoComplete="off"/><button aria-label="Send" disabled={!draft.trim()||busy}><SendHorizontal size={21}/></button></form>
- <div className="chattools">{local?<small>Two-tab preview</small>:<><button onClick={()=>openSafety('report',session.current?.id)}><Flag size={16}/>Report</button><button onClick={()=>openSafety('block',session.current?.id)}><Ban size={16}/>Block</button></>}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>
+ {compact?<div className="call-dock">
+ <button aria-label="Open chat" aria-pressed={panel==='write'} onClick={()=>{panelTo(panel==='write'?'':'write')}}><MessageCircle/></button>
+ <button aria-label="Chat history" aria-pressed={panel==='history'} onClick={()=>panelTo(panel==='history'?'':'history')}><History/></button>
+ {devices}
+ <Reactions send={send} busy={busy}/>
+ {!local&&<button className="skip" aria-label="Next" onClick={start}>Next <SkipForward size={16}/></button>}
+ </div>:<div className="chattools">{local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>}
  </div>}
  </div>
  {report&&<dialog ref={dialog} aria-labelledby="safety-title" className="modal room-report" onCancel={e=>{e.preventDefault();if(!saving.current)setReport(false)}}>

@@ -1,0 +1,87 @@
+.locations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.locations button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 4px;border-radius:15px;background:#ffffff08;border:1px solid #ffffff24;padding:12px 14px;text-align:left;transition:background .18s,border-color .18s}
+.locations button:hover{background:#a886ff14;border-color:#a886ff80}
+.locations span{grid-column:span 2;display:flex;align-items:center;gap:6px;color:#c6b8ef;font-size:12px}
+.locations strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px}
+dialog.geo{position:fixed;inset:calc(var(--offset,0px) + var(--view,100dvh) / 2) 0 auto;transform:translateY(-50%);margin:0 auto;width:min(402px,94vw);max-width:94vw;max-height:calc(var(--view,100dvh) - 24px);padding:0;border:1px solid #ffffff24;border-radius:24px;background:#161425;color:white;box-shadow:0 20px 90px #0008}
+.geo::backdrop{background:#050419aa;backdrop-filter:blur(10px)}
+.geo-inner{display:flex;flex-direction:column;gap:14px;padding:20px;max-height:calc(var(--view,100dvh) - 28px);overflow:auto;overscroll-behavior:contain}
+.geo-head,.chat-head{display:flex;justify-content:space-between;align-items:center}
+.geo-head h2{font-size:21px;letter-spacing:-.04em}
+.geo-head button,.chat-head button{border-radius:50%;background:#ffffff10;width:34px;height:34px;display:grid;place-items:center}
+.geo-inner p{color:#cbc6dd;font-size:14px;line-height:1.55}
+.geo .geo-search{display:flex;flex-direction:row;align-items:center;gap:8px;padding:0 12px;border-radius:13px;border:1px solid #ffffff26;background:#0b0b18;color:#c5bbdc;flex:none}
+.geo-search input[type=search]{border:0;background:none;padding:12px 0;font-size:16px;min-width:0;box-shadow:none}
+.geo-list{overflow:auto;overscroll-behavior:contain;max-height:min(390px,54dvh);min-height:52px}
+.geo-list button{display:flex;align-items:center;gap:13px;border-radius:12px;font-size:15px;padding:10px 12px;width:100%;text-align:left}
+.geo-list button:hover{background:#ffffff09}
+.geo-list button[aria-pressed=true]{background:#9460ff24;color:#d9c3ff}
+.geo-list span{font-size:22px}
+.geo-list svg{margin-left:auto}
+.geo-list button~p{display:none}
+.chat-body{display:contents}
+.screen .expand-call,.above-call button,.call-dock button,.react-box>button{display:grid;place-items:center;color:#fff;flex:none;border-radius:50%;width:42px;height:42px;background:#222031dc;border:1px solid #ffffff19;transition:background .15s,transform .15s}
+.screen .expand-call{position:absolute;right:14px;top:14px;z-index:3;width:36px;height:36px;background:#100f1cbf;backdrop-filter:blur(12px)}
+.screen .expand-call:hover,.above-call button:hover,.react-box>button:hover,.call-dock button:hover{background:#574484}
+.call-dock button:active,.above-call button:active,.reaction-menu button:active{transform:scale(.92)}
+.react-box{position:relative;flex:none}
+.composer .react-box>button{background:none;color:#d9caff;border:none;width:36px;height:36px}
+.composer .react-box>button[aria-expanded=true],.call-dock button[aria-pressed=true]{background:#7242c1}
+.reaction-menu{display:grid;grid-template-columns:repeat(4,44px);position:absolute;bottom:calc(100% + 12px);left:0;z-index:12;border-radius:19px;padding:7px;border:1px solid #ffffff25;box-shadow:0 10px 40px #0006;background:#201d32f5;backdrop-filter:blur(18px)}
+.reaction-menu button{width:44px;height:44px;display:grid;place-items:center;background:transparent;border:0;font-size:25px;padding:0}
+.reaction-menu button:hover{background:#ffffff13}
+.bursts,.call-notes{position:absolute;pointer-events:none;z-index:2}
+.bursts{bottom:12%;right:15%;font-size:46px}
+.bursts span{position:absolute;animation:float-reaction 2.1s ease-out both;bottom:0}
+.bursts span:nth-child(even){right:20px}
+@keyframes float-reaction{0%{opacity:0;transform:translateY(10px) scale(.35)}18%{opacity:1;transform:translateY(-16px) scale(1.15)}100%{opacity:0;transform:translate(-16px,-145px) rotate(15deg) scale(.93)}}
+.room:has(.immersive) header{display:none}
+.room:has(.immersive) main{padding:0}
+.room .studio.talk.immersive{display:block;position:relative;width:100%;height:100%;max-width:none;background:#090911;isolation:isolate;--bar:calc(76px + env(safe-area-inset-bottom));--circle:clamp(37px,11vw,46px)}
+.room .studio.immersive.expanded{position:fixed;inset:0;z-index:31;height:var(--view,100dvh)}
+.immersive .screens{position:absolute;inset:env(safe-area-inset-top) 0 var(--bar);display:block;overflow:hidden;border-radius:0 0 24px 24px}
+.immersive .screen:first-child{height:100%;width:100%;border:0;border-radius:0}
+.immersive .screen:first-child::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#06051165,transparent 22%,transparent 55%,#050410c4)}
+.immersive .screen>.btn{bottom:43%;z-index:4}
+.immersive .mirror{position:absolute;top:14px;right:14px;z-index:4;width:clamp(90px,min(28vw,21vh),188px);aspect-ratio:2/3;max-height:44%;border-radius:19px;box-shadow:0 6px 24px #0006;border:1px solid #ffffff38;cursor:grab;touch-action:none;user-select:none}
+.immersive .mirror:active{cursor:grabbing}
+.immersive .mirror>*{pointer-events:none}
+.immersive .mirror .standby strong{display:none}
+.immersive .desk,.immersive .conversation{display:contents}
+.immersive .above-call,.immersive .call-dock,.immersive .caller,.immersive .chat-body,.immersive [role=alert]{position:absolute;z-index:5}
+.immersive .above-call{display:flex;gap:7px;top:calc(14px + env(safe-area-inset-top));left:14px}
+.immersive .above-call button{background:#08071582;backdrop-filter:blur(16px)}
+.immersive .above-call .hangup{background:#c43351dc}
+.immersive .caller{bottom:calc(var(--bar) + 20px);left:20px;max-width:85%;pointer-events:none;text-shadow:0 1px 8px #0009}
+.immersive .caller .person{display:block;text-align:left}
+.caller .person strong{font-size:clamp(24px,6vw,34px);letter-spacing:-.045em;line-height:1.25}
+.caller .person small{font-size:14px;color:#f0ecff;margin-left:28px}
+.caller .person>img,.caller .person>svg{position:absolute;bottom:0;left:0;width:20px}
+.immersive .call-dock{bottom:0;left:0;right:0;height:var(--bar);padding:0 12px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-between;gap:4px;max-width:560px;margin:auto}
+.call-dock>button,.call-dock .react-box>button{height:var(--circle);width:var(--circle);padding:0}
+.call-dock button svg{width:20px;height:20px}
+.call-dock .skip{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:24px;background:linear-gradient(125deg,#995cff,#6729e3);width:clamp(72px,21vw,106px);font-size:14px;font-weight:650}
+.call-dock .skip svg{width:15px;fill:currentColor}
+.call-dock .reaction-menu{left:auto;right:-18px}
+.call-notes{left:14px;bottom:96px;width:min(78%,430px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-height:42%;overflow:hidden;justify-content:flex-end}
+.call-notes>div{background:#100e23b8;backdrop-filter:blur(12px);border-radius:16px;padding:8px 13px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex-shrink:0}
+.call-notes b{color:#d2b7ff;margin-right:4px}
+.immersive .chat-body{display:flex;flex-direction:column;gap:10px;bottom:calc(var(--bar) + 6px);left:10px;right:10px;max-width:540px;margin:auto;padding:13px;background:#151327f5;backdrop-filter:blur(22px);border-radius:22px;border:1px solid #ffffff20;max-height:calc(100% - var(--bar) - 12px);box-shadow:0 12px 42px #0004}
+.immersive .history .chat-body{height:min(62%,530px)}
+.immersive .chat-head,.immersive .composer{flex:none}
+.immersive .chat-head{padding-left:6px}
+.immersive [role=alert]{bottom:var(--bar);background:#422334;left:10px;right:10px;padding:10px;border-radius:12px}
+@media(max-width:760px),(max-height:500px){
+ .locations button{padding:8px 10px;gap:3px}
+ .locations strong{font-size:13px}
+ .locations span{font-size:11px}
+ .geo-inner{padding:15px;gap:10px}
+}
+@media(max-height:500px){
+ .room .studio.talk.immersive{--bar:calc(54px + env(safe-area-inset-bottom));--circle:38px}
+ .immersive .caller{bottom:calc(var(--bar) + 8px)}
+ .call-notes{bottom:72px}
+ .immersive .above-call{top:7px;left:8px}
+ .immersive .above-call button{width:34px;height:34px}
+}
+@media(prefers-reduced-motion:reduce){.bursts span{animation:none}.bursts span:not(:last-child){display:none}}

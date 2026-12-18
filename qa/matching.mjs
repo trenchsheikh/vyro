@@ -131,6 +131,7 @@ async function participant(account,desktop){
     const request=route.request()
     const url=new URL(request.url())
     if(url.origin!==origin)return route.abort()
+    if(url.pathname==='/api/location')return route.fulfill({json:{country:account.country}})
     const relay=url.pathname==='/api/turn'
     if(!relay&&url.pathname!=='/rest/v1/rpc/vyro')return route.continue()
     try{
@@ -148,7 +149,10 @@ async function participant(account,desktop){
     }
   })
   await page.goto(origin+'/#chat')
-  await page.waitForFunction(country=>document.querySelector('[aria-label="Your country"]')?.value===country,account.country)
+  await button(page,'Enable camera & mic').waitFor()
+  await button(page,'Location').click()
+  await button(page,'Allow country lookup').click()
+  await page.getByRole('dialog').waitFor({state:'hidden'})
   return page
 }
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
@@ -179,7 +183,11 @@ try{
   await joinQueue(a)
   await button(a,'Cancel').click()
   await stopped(a)
-  await Promise.all([enable(a),enable(b)])
+  await enable(b)
+  await button(b,'Match with').click()
+  await b.getByLabel('Search countries').fill('Japan')
+  await b.screenshot({path:'/tmp/country.png'})
+  await button(b,'Japan').click()
   await joinQueue(a)
   await joinQueue(b)
   for(const page of [a,b]){
@@ -201,15 +209,38 @@ try{
     assert.ok(requests[0].match)
   }
   for(const [sender,recipient,body] of [[a,b,'Good morning'],[b,a,'Hello from New York']]){
+    if(sender===b)await button(b,'Open chat').click()
     await sender.getByLabel('Message',{exact:true}).fill(body)
     await button(sender,'Send').click()
-    await recipient.getByText(body,{exact:true}).waitFor()
+    if(recipient===b)await b.locator('.call-notes').getByText(body).waitFor()
+    else await recipient.getByText(body,{exact:true}).waitFor()
   }
+  await b.screenshot({path:'/tmp/mobile-call.png'})
+  await a.screenshot({path:'/tmp/desktop-call.png'})
+  const mini=b.locator('.mirror')
+  const rect=await mini.boundingBox()
+  await b.mouse.move(rect.x+20,rect.y+20)
+  await b.mouse.down()
+  await b.mouse.move(42,265,{steps:6})
+  await b.mouse.up()
+  assert.ok((await mini.boundingBox()).x<60)
+  await button(a,'Reactions').click()
+  await button(a,'React 🔥').click()
+  await b.locator('.bursts span').getByText('🔥').waitFor({state:'attached'})
+  await button(b,'Reactions').click()
+  await button(b,'React 👋').click()
+  await a.locator('.transcript').getByText('👋').waitFor()
+  await button(a,'Full screen').click()
+  await button(a,'Exit full screen').click()
+  await b.locator('.call-notes>div').first().waitFor({state:'detached',timeout:13000})
+  await button(b,'Chat history').click()
+  await b.locator('.transcript').getByText('Good morning').waitFor()
+  await b.screenshot({path:'/tmp/history.png'})
+  await button(b,'Close chat').click()
   // Next ends the first call. The other guest must choose to search again.
   await button(a,'Next').click()
   await stopped(b)
   await button(a,'Cancel').waitFor()
-  await enable(b)
   await joinQueue(b)
   for(const page of [a,b]){
     await page.waitForFunction(()=>peers[1]?.connectionState==='connected')
@@ -244,14 +275,14 @@ try{
   await stopped(c)
   await button(c,'Harassment').click()
   await Promise.all([stopped(a),stopped(c)])
-  await button(a,'Enable camera & mic').waitFor()
+  await button(a,'Find a match').waitFor()
   await c.getByText('Reported and blocked.',{exact:true}).waitFor()
   assert.equal((await db.query("select * from vyro_private.reports where reason='Harassment'")).rows.length,1)
   assert.equal((await db.query('select * from vyro_private.blocks')).rows.length,1)
   assert.equal((await db.query('select * from vyro_private.matches where ended_at is null')).rows.length,0)
   // A block still prevents pairing after time passes.
   await db.exec("update vyro_private.matches set created_at=now()-interval '10 minutes', ended_at=now()-interval '9 minutes'")
-  await Promise.all([enable(a),enable(c)])
+
   await Promise.all([joinQueue(a),joinQueue(c)])
   await Promise.all([a,c].map(page=>button(page,'Cancel').waitFor()))
   await Promise.all([a,c].map(page=>page.waitForResponse(response=>

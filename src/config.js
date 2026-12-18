@@ -5,7 +5,7 @@ export const premiumPrice=import.meta.env.VITE_PREMIUM_PRICE || '';
 import places from './countries.json';
 export const countries=[...places,['OTHER','Prefer not to say','Other','🌍']];
 export const regions=[...new Set(countries.map(c=>c[2]).filter(x=>x!=='Other'))];
-export const countryName=code=>countries.find(x=>x[0]===code)?.[1]||'Worldwide';
+export const countryName=code=>code==='OTHER'?'Worldwide':countries.find(x=>x[0]===code)?.[1]||'Worldwide';
 export const countryFlag=code=>countries.find(x=>x[0]===code)?.[3]||'🌍';
 export async function rpc(name,params={}){if(!supabase)throw Error('Veyro’s backend is not configured. Live matching is unavailable.'); const {data,error}=await supabase.rpc(name,params);if(error)throw Error(error.message);return data;}
 
