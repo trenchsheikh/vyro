@@ -55,7 +55,7 @@
 [data-theme=light] .app:has(.scene) .network img{mix-blend-mode:multiply;filter:invert(1) hue-rotate(180deg) saturate(1.45)}
 [data-theme=light] :is(.intro p,.rules,.shuffle,footer>span,.entry-options small,.guest-form small,.entry-options>span,.fields small,.clean-note,.setup .clean-note,.geo-inner p,.effects small,.social-feed p,.social-feed time,.profile-view p,.profile-view small,.chattools small,.transcript small,.people .person small,.age-options label){color:var(--muted)}
 [data-theme=light] :is(footer,#starters,.report-row,details,.faq,.legal,.section-title){border-color:var(--border)}
-[data-theme=light] :is(blockquote,.eyebrow,.plan li svg,.discover-card>svg,.notice button,.modal-switch button,.emptychat button,.waitingbox>svg,.emptychat>svg,.age-options .btn){color:var(--purple)}
+[data-theme=light] :is(blockquote,.eyebrow,.plan li svg,.discover-card>svg,.notice button,.modal-switch button,.emptychat button,.emptychat>svg,.age-options .btn){color:var(--purple)}
 [data-theme=light] :is(.plan.featured,.feature-icon,.avatar,.tag,.notice,.clean-note b,.social-bell,.social-feed article>span,.social-tabs button,.profile-view span,.social-feed .earned,.incoming>div){background:var(--wash);color:var(--light);border-color:#c5b1f3}
 [data-theme=light] .plan.featured{color:var(--ink);background:linear-gradient(145deg,#ece2ff,white)}
 [data-theme=light] :is(.danger,.room-report [role=alert]){color:#9c1c42;border-color:#ecb9ce;background:#fff1f5}

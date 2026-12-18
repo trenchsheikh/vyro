@@ -340,7 +340,13 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':!local&&!profile?'Check access':paused?'Check availability':!local&&!eligible?'View verification status':!ready&&(!previouslyEnabled.current||local)?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
  <small role="status">{error||(previewGuest?'Offline preview. Leave and rejoin to connect.':!local&&!user?null:local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':!profile?'Checking access. Retry if needed.':null)}</small>
  <div className="clean-note"><b>18+</b> Keep it clean</div>
- </div></div>:stage==='waiting'?<div className="waitingbox"><MessagesSquare size={44}/><h2>{local?'Waiting for the other tab…':'Finding a match…'}</h2><p>{local?'Complete the second profile in this browser.':pref?'Waiting for someone in '+(regions.includes(pref)?pref:countryName(pref))+'.':'Searching worldwide.'}</p><button className="btn secondary" onClick={()=>finish()}>Cancel</button></div>:
+ </div></div>:stage==='waiting'?<div className="search-strip">
+  <div role="status" className="search-state">
+   <span className="search-signal" aria-hidden="true"><Earth size={19}/></span>
+   <span>{local?'Waiting for the other tab':pref?'Searching in '+(regions.includes(pref)?pref:countryName(pref)):'Searching worldwide'}{age?' · '+age:''}<span className="search-dots" aria-hidden="true"><i/><i/><i/></span></span>
+  </div>
+  <button className="cancel-search" onClick={()=>finish()}><X size={15}/>Cancel</button>
+ </div>:
  <div className={'conversation '+(panel||'')}>
  {compact?<div className="above-call">
   <button className="hangup" aria-label="End" onClick={()=>finish()}><PhoneOff size={19}/></button>
