@@ -38,3 +38,59 @@
  .app .nav-actions .btn{padding-inline:10px}
  .app .nav-actions .guest-name{display:none}
 }
+
+/* Desktop keeps both feeds in the same place through setup, search and calls. */
+@media(min-width:761px){
+ .room:not(:has(.immersive)) main{padding:98px 2vw 2vh}
+ .room header{width:96%;top:14px}
+ .room .studio:not(.immersive){
+  width:100%;max-width:none;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;gap:12px;
+ }
+ .room .studio:not(.immersive) .screens{grid-template:100% / repeat(2,minmax(0,1fr));gap:12px}
+ .room .studio.talk:not(.immersive){grid-template-rows:minmax(0,1fr) 72px}
+ .studio:is(.setup,.waiting) .desk{grid-template-rows:auto}
+ .room .setup .desk .onboard{
+  width:100%;max-width:1660px;padding:18px clamp(16px,2vw,40px);
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(320px,1.85fr) minmax(280px,1.65fr) minmax(223px,1.2fr);
+  gap:6px clamp(12px,1.8vw,36px);
+ }
+ .room .setup .fields{display:contents}
+ .setup .welcome{grid-area:1/1;min-width:0;align-self:end}
+ .room .setup .welcome h1{display:block;margin:0;font-size:clamp(17px,1.52vw,28px);text-align:left}
+ .setup .fields .clean-note{grid-area:2/1;align-self:start;justify-content:flex-start}
+ .setup .fields .locations{grid-area:1/2/3/3}
+ .setup .fields>[role=group]{grid-area:1/3/3/4;min-width:0}
+ .setup .fields>.btn{grid-area:1/4/3/5;padding-inline:10px}
+ .setup .fields>small{grid-column:1/-1;margin:4px 0 0}
+ .room .setup .fields .fieldtitle{display:none}
+ .setup .fields .choice{margin:0;gap:6px}
+ .setup .fields .choice button{padding:0 4px;gap:4px}
+ .room .waiting .waitingbox{display:flex;width:100%;padding:16px 24px;justify-content:center;gap:18px}
+ .waiting .waitingbox h2{font-size:20px}
+ .waiting .waitingbox svg{width:28px}
+ .waiting .waitingbox p{overflow-wrap:anywhere;line-height:1.3}
+ .waiting .waitingbox .btn{flex:none}
+ .room .talk:not(.immersive) .chat-body{bottom:100px}
+}
+@media(min-width:761px) and (max-width:1110px){
+ .room .setup .desk .onboard{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(192px,.85fr);padding:12px;gap:10px}
+ .room .setup .welcome h1{font-size:18px}
+ .setup .fields .clean-note{grid-area:1/3;justify-content:flex-end;align-self:center}
+ .setup .fields .locations{grid-area:2/1}
+ .room .setup .fields .locations button{padding:8px;gap:3px}
+ .setup .fields .locations strong{font-size:12px}
+ .setup .fields>[role=group]{grid-area:2/2}
+ .setup .fields .choice button{font-size:13px;height:44px}
+ .setup .fields .choice svg{width:15px}
+ .room .setup .fields>.btn{grid-area:2/3;font-size:14px;height:46px;gap:4px;padding-inline:5px}
+ .waiting .waitingbox>svg{display:none}
+}
+@media(min-width:761px) and (max-height:620px){
+ .room:not(:has(.immersive)) main{padding:8px}
+ .room .setup .desk .onboard{padding-block:8px}
+}
+@media(min-width:761px){
+ .studio:not(.immersive) .camera-rest img{width:min(105cqw,96cqh,610px)}
+ .studio:not(.immersive) .camera-rest strong{top:calc(44% + min(32cqw,30cqh,187px))}
+}
