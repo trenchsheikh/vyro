@@ -1,3 +1,4 @@
+import MatchGlobe from './MatchGlobe'
 import {search,watchRoom} from './roomSession'
 import './room.css'
 import './mobile-call.css'
@@ -300,7 +301,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {stage!=='talk'&&lastReport}
  {stage==='talk'&&!phone&&!compact&&<button className="expand-call" aria-label="Full screen" onClick={expand}><Maximize2 size={18}/></button>}
  <video ref={remote} muted={local} playsInline autoPlay onPlaying={e=>{if(e.currentTarget.srcObject)show(true)}}/>
- {!seen&&<div className="standby"><MessagesSquare/><strong>{peer?'Connecting…':stage==='waiting'?'Searching…':'Your next match'}</strong></div>}
+ {!seen&&<MatchGlobe stage={stage}/>}
  {stage==='talk'&&<Overlays messages={messages} name={peer.display_name} compact={compact&&panel!=='history'}/>}
  {blocked&&<button className="btn primary" onClick={()=>play(session.current,remote.current.srcObject)}>Play call</button>}
  </div>
