@@ -80,12 +80,18 @@ select count(*) from vyro_private.queue;
 
 Expect false and two zeroes. The pause ends database matches, removes queued entries and stops new relay authorizations. Reports, blocks, exits, appeals and moderator review remain accessible. It cannot directly tear down WebRTC connections on modified clients or revoke already-issued credentials. Check relay activity and contact the provider for incident containment if needed. Confirm active clients stop media. Review `vyro_private.safety_audit` and provider logs before reopening. The audit holds operator references and decision metadata. Database owners can modify it, so retain an independent restricted incident log.
 
-## Closed registration
+## Email invitations
 
-Every new account, including one created by the dashboard, requires a prior invitation in the database. Use a parameterised operator query with the intended email address. This only permits account creation. It does not approve age or enable matching. No invitation email is sent by this function.
+Each new email and password account requires a prior invitation in the database. Use a parameterised operator query with the intended email address. This only permits account creation. It does not approve age or enable matching. No invitation email is sent by this function.
 
 ```sql
 select vyro_private.invite_tester('<confirmed-tester-email>', true);
 ```
 
-Create the invited user's account through Supabase Auth with verified account ownership. The database consumes the single-use invitation on successful insertion. A failed or expired invitation requires a fresh operator check. To withdraw an unused invitation run the same function with false. The digest is retained for at most 48 hours of eligibility and expired rows are pruned on the next invitation decision. The address is also stored by Auth when an account is created. Continue to enforce the provider signup restriction and CAPTCHA. Do not share account passwords or give testers database access.
+Create the invited user's account through Supabase Auth with verified account ownership. The database consumes the single-use invitation on successful insertion. A failed or expired invitation requires a fresh operator check. To withdraw an unused invitation run the same function with false. The digest is retained for at most 48 hours of eligibility and expired rows are pruned on the next invitation decision. The address is also stored by Auth when an account is created. Continue to enforce CAPTCHA and rate limits. Do not share account passwords or give testers database access.
+
+## Optional sign-in
+
+Configure Google and X OAuth 2.0 in Supabase Auth. Register the exact project callback https://dochiswjetfphusmcork.supabase.co/auth/v1/callback with both providers. Set https://vyro-lyart.vercel.app/ as the Supabase Site URL and allow that exact redirect. Keep client secrets with Supabase. Enable anonymous sign-ins for server-backed guests after setting rate limits and bot protection. Check the provider buttons and test each callback on the real origin.
+
+Without anonymous sign-ins, guest preview stores only a name in tab session storage. With anonymous sign-ins, Supabase creates a guest identity and persists its session on that browser until logout or expiry. Veyro submits the display name and adult declaration, never exact age. Guest and social registrations skip email invitations, but cannot access matching or TURN until an operator independently verifies adulthood and approves that specific user ID. Review guest identity in the same session. Never use the typed age as evidence. On shared devices log out before handing over control. Review anonymous account retention and preserve outstanding reports before deleting accounts.

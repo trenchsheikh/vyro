@@ -1,0 +1,11 @@
+.overlay .modal{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+.entry-options{display:grid;gap:10px;margin-top:8px}
+.entry-options>span{display:flex;align-items:center;gap:12px;color:#c2b9d4;font-size:13px;margin-block:6px}
+.entry-options>span:before,.entry-options>span:after{content:"";height:1px;background:#ffffff21;flex:1}
+.entry-options .btn{min-height:47px;width:100%;gap:10px}
+.entry-options .btn:disabled{opacity:.7;cursor:default}
+.entry-options small,.guest-form small{color:#c5bad7;font-size:12px;font-weight:400;line-height:1.4}
+.modal .guest-form{margin-top:0}
+.guest-name{max-width:12ch;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:#e5ddfb}
+@media(max-width:600px){.guest-name{display:none}.overlay .modal{padding:20px}.entry-options .btn{font-size:14px}}
+.onboard .welcome h1{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

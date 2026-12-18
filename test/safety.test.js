@@ -11,7 +11,7 @@ test('operator approval, moderator MFA, revocation, shutdown and retention', asy
     create role anon;
     create role authenticated;
     create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz default now());
+    create table auth.users(id uuid primary key, is_anonymous boolean default false,raw_user_meta_data jsonb,raw_app_meta_data jsonb, email text, email_confirmed_at timestamptz default now());
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
     $$;
@@ -33,6 +33,26 @@ test('operator approval, moderator MFA, revocation, shutdown and retention', asy
   const [a,b,mod,c] = Array.from({length:4}, () => randomUUID())
   const access = (id, approved) => sql("select vyro_private.set_beta_access($1,$2,'review-01')",[id,approved])
   const open = flag => sql("select vyro_private.set_matching($1,'control-01')",[flag])
+  const guest=randomUUID()
+  await assert.rejects(sql('insert into auth.users(id,is_anonymous) values($1,true)',[guest]),/Guest name/)
+  await sql('insert into auth.users(id,is_anonymous,raw_user_meta_data,email_confirmed_at) values($1,true,$2,null)',[guest,JSON.stringify({display_name:'Sam',adult:true,admin:true})])
+  const info=await rpc(guest,'profile')
+  assert.equal(info.profile.display_name,'Sam')
+  assert.equal(info.profile.age_verified_at,null)
+  assert.equal(info.admin,false)
+  await open(true)
+  await assert.rejects(rpc(guest,'relay'),/Verified adult/)
+  await access(guest,true)
+  await sql('update auth.users set is_anonymous=false where id=$1',[guest])
+  await assert.rejects(rpc(guest,'relay'),/Verified adult/)
+  await open(false)
+  for(const provider of ['google','x']){
+    const id=randomUUID()
+    const meta=JSON.stringify({provider})
+    await assert.rejects(sql('insert into auth.users(id,raw_user_meta_data) values($1,$2)',[id,meta]),/Registration unavailable/)
+    await sql('insert into auth.users(id,raw_app_meta_data) values($1,$2)',[id,meta])
+    assert.equal((await rpc(id,'profile')).admin,false)
+  }
   for (const id of [a,b,mod,c]) {
     await assert.rejects(sql('insert into auth.users(id,email) values ($1,$2)',[id,id+'@example.test']),/Registration unavailable/)
     await sql('select vyro_private.invite_tester($1,true)',[id+'@EXAMPLE.test'])
