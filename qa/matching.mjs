@@ -1,0 +1,251 @@
+// Offline app integration. Never points at a deployed site or a hosted database.
+// Run from the repo root with node qa/matching.mjs. See qa/README.md for scope.
+import assert from 'node:assert/strict'
+import {mkdtemp, readFile, readdir, rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {build, preview} from 'vite'
+import {PGlite} from '@electric-sql/pglite'
+import {chromium} from 'playwright-core'
+import bin from '@sparticuz/chromium'
+
+import {createRequire} from 'node:module'
+import {randomUUID,randomInt} from 'node:crypto'
+const native=process.argv.includes('--relay')
+const port=randomInt(20000,30000)
+const password=randomUUID()
+const relayServer=native?new (createRequire(import.meta.url)('node-turn'))({
+  listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],listeningPort:port,
+  authMech:'long-term',credentials:{veyro:password},debugLevel:'OFF'
+}):null
+const origin='http://127.0.0.1:5195'
+const accounts=['Hana','Jules','Sam'].map((name,i)=>({
+  id:'00000000-0000-4000-8000-00000000000'+(i+1),name,
+  country:['JP','US','DE'][i],token:'local-fixture-'+i
+}))
+const db=new PGlite()
+const calls=[]
+const errors=[]
+const outDir=await mkdtemp(join(tmpdir(),'veyro-browser-'))
+let server,browser
+
+async function rpc(id,action,payload={}){
+  return db.transaction(async tx=>{
+    await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[id])
+    await tx.exec('set local role authenticated')
+    const {rows}=await tx.query('select public.vyro($1,$2::jsonb) as result',[action,JSON.stringify(payload)])
+    return rows[0].result
+  })
+}
+
+async function seed(){
+  await db.exec(`
+    create role anon; create role authenticated;
+    create schema auth; create table auth.users(id uuid primary key, email text not null default 'qa@example.test',email_confirmed_at timestamptz default now());
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    grant usage on schema auth to authenticated;
+    grant execute on function auth.uid() to authenticated;
+  `)
+  const migrations=(await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()
+  for(const f of migrations)await db.exec(await readFile('supabase/migrations/'+f,'utf8'))
+  for(const {id,name,country} of accounts){
+    await db.query('insert into auth.users(id) values($1)',[id])
+    await rpc(id,'save_profile',{display_name:name,country,adult:true})
+    await db.query("select vyro_private.set_beta_access($1,true,'fixture-01')",[id])
+  }
+  await db.exec("select vyro_private.set_matching(true,'fixture-01')")
+}
+
+// This deterministic transport exercises the app's signalling state machine.
+// It cannot transport media. Browser capture uses Chromium's fake devices.
+function installFixtures(account){
+  localStorage.setItem('sb-127-auth-token',JSON.stringify({
+    access_token:account.token,token_type:'bearer',expires_in:3600,
+    expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'fixture',
+    user:{id:account.id,role:'authenticated',email:account.name+'@example.invalid'}
+  }))
+  window.tracks=[]
+  window.peers=[]
+  const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  navigator.mediaDevices.getUserMedia=async constraints=>{
+    if(window.denyCapture)throw new DOMException('Denied','NotAllowedError')
+    const stream=await capture(constraints)
+    window.tracks.push(...stream.getTracks())
+    return stream
+  }
+  if(account.native){
+    const Native=window.RTCPeerConnection
+    window.RTCPeerConnection=class extends Native{
+      constructor(config){super(config);this.config=config;window.peers.push(this)}
+      get tracks(){return this.getSenders().map(s=>s.track)}
+    }
+    return
+  }
+  window.RTCPeerConnection=class extends EventTarget{
+    iceGatheringState='complete'
+    connectionState='new'
+    signalingState='stable'
+    localDescription=null
+    remoteDescription=null
+    tracks=[]
+    constructor(config){super();this.config=config;window.peers.push(this)}
+    addTrack(track){this.tracks.push(track)}
+    async setLocalDescription(){
+      const type=this.remoteDescription?'answer':'offer'
+      const sdp='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=candidate:1 1 udp 1677734911 192.0.2.3 55432 typ relay raddr 0.0.0.0 rport 0\r\n'
+      this.localDescription={type,sdp,toJSON:()=>({type,sdp})}
+      this.signalingState=type==='offer'?'have-local-offer':'stable'
+      this.complete()
+    }
+    async setRemoteDescription(description){
+      this.remoteDescription=description
+      this.signalingState=description.type==='offer'?'have-remote-offer':'stable'
+      this.complete()
+    }
+    complete(){
+      if(!this.localDescription||!this.remoteDescription)return
+      this.connectionState='connected'
+      this.onconnectionstatechange?.()
+      this.dispatchEvent(new Event('connectionstatechange'))
+    }
+    close(){this.connectionState='closed';this.signalingState='closed'}
+  }
+}
+
+async function participant(account,desktop){
+  const page=await browser.newPage({viewport:desktop?{width:1280,height:820}:{width:390,height:844},reducedMotion:'reduce'})
+  page.setDefaultTimeout(12000)
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(installFixtures,{...account,native})
+  // No Realtime server is running. Exercise polling recovery.
+  await page.routeWebSocket('**/*',ws=>ws.close())
+  await page.route('**/*',async route=>{
+    const request=route.request()
+    const url=new URL(request.url())
+    if(url.origin!==origin)return route.abort()
+    const relay=url.pathname==='/api/turn'
+    if(!relay&&url.pathname!=='/rest/v1/rpc/vyro')return route.continue()
+    try{
+      assert.equal(request.headers().authorization,'Bearer '+account.token)
+      const body=request.postDataJSON()
+      const action=relay?'relay':body.action
+      const payload=relay?body:body.payload
+      const data=await rpc(account.id,action,payload)
+      calls.push({name:account.name,action,match:data.match_id||payload?.match_id})
+      if(relay)assert.equal(data.ok,true)
+      await route.fulfill({json:relay?{iceServers:native?[{urls:['turn:127.0.0.1:'+port+'?transport=udp'],username:'veyro',credential:password}]:[{urls:['turn:turn.cloudflare.com:3478?transport=udp'],username:'fixture',credential:'fixture'}],ttl:1800}:data})
+    }catch(e){
+      errors.push(e.message)
+      await route.fulfill({status:400,json:{message:e.message}})
+    }
+  })
+  await page.goto(origin+'/#chat')
+  await page.waitForFunction(country=>document.querySelector('[aria-label="Your country"]')?.value===country,account.country)
+  return page
+}
+const button=(page,name)=>page.getByRole('button',{name,exact:true})
+const enable=page=>button(page,'Enable camera & mic').click()
+const joinQueue=page=>button(page,'Find a match').click()
+async function stopped(page){
+  await page.waitForFunction(()=>window.tracks.length>0&&window.tracks.every(t=>t.readyState==='ended')&&window.peers.every(p=>p.connectionState==='closed'))
+}
+
+try{
+  relayServer?.start()
+  await seed()
+  process.env.VITE_SUPABASE_URL=origin
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY='sb_publishable_fixture'
+  const config={envFile:false,build:{outDir},logLevel:'error'}
+  await build(config)
+  server=await preview({...config,preview:{port:5195,strictPort:true,host:'127.0.0.1'}})
+  browser=await chromium.launch({executablePath:await bin.executablePath(),args:[...bin.args,'--allow-loopback-in-peer-connection','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+  const a=await participant(accounts[0],true)
+  const b=await participant(accounts[1],false)
+  assert.notEqual(a.context(),b.context())
+  await a.evaluate(()=>window.denyCapture=true)
+  await enable(a)
+  await a.getByText(/Allow camera and microphone/i).waitFor()
+  assert.equal(calls.filter(c=>c.action==='queue').length,0)
+  await a.evaluate(()=>window.denyCapture=false)
+  await enable(a)
+  await joinQueue(a)
+  await button(a,'Cancel').click()
+  await stopped(a)
+  await Promise.all([enable(a),enable(b)])
+  await joinQueue(a)
+  await joinQueue(b)
+  for(const page of [a,b]){
+    await page.waitForFunction(()=>window.peers[0]?.connectionState==='connected')
+    assert.deepEqual(await page.evaluate(()=>[peers[0].config.iceTransportPolicy,...peers[0].tracks.map(t=>t.kind).sort()]),['relay','audio','video'])
+  }
+  if(native)for(const page of [a,b])await page.waitForFunction(async()=>{
+    const stats=await peers[0].getStats(), rows=[...stats.values()]
+    const pair=stats.get(rows.find(r=>r.type==='transport')?.selectedCandidatePairId)
+    return stats.get(pair?.localCandidateId)?.candidateType==='relay' &&
+      stats.get(pair?.remoteCandidateId)?.candidateType==='relay' &&
+      rows.some(r=>r.type==='inbound-rtp'&&r.kind==='video'&&r.framesDecoded>2)&&
+      rows.some(r=>r.type==='inbound-rtp'&&r.kind==='audio'&&r.packetsReceived>2)
+  },null,{polling:150})
+  for(const action of ['relay','signal']){
+    const requests=calls.filter(c=>c.action===action)
+    assert.equal(requests.length,2)
+    assert.equal(new Set(requests.map(c=>c.match)).size,1)
+    assert.ok(requests[0].match)
+  }
+  for(const [sender,recipient,body] of [[a,b,'Good morning'],[b,a,'Hello from New York']]){
+    await sender.getByLabel('Message',{exact:true}).fill(body)
+    await button(sender,'Send').click()
+    await recipient.getByText(body,{exact:true}).waitFor()
+  }
+  // Third participant joins the queue, then Next must preserve capture and swap
+  // conversations. A delayed leave from the previous session must be harmless.
+  const c=await participant(accounts[2],true)
+  await enable(c)
+  await joinQueue(c)
+  await button(c,'Cancel').waitFor()
+  await button(a,'Next').click()
+  await stopped(b)
+  await button(b,'Report last chat').waitFor()
+  await a.waitForFunction(()=>peers[1]?.connectionState==='connected')
+  await c.waitForFunction(()=>peers[0]?.connectionState==='connected')
+  assert.equal(await a.evaluate(()=>peers[0].connectionState),'closed')
+  assert.equal(await a.evaluate(()=>tracks.length),4)
+  assert.equal(await a.getByText('Hello from New York',{exact:true}).count(),0)
+  await button(c,'Report').click()
+  // Reporting must immediately cut capture, even before a reason is chosen.
+  await stopped(c)
+  await button(c,'Harassment').click()
+  await Promise.all([stopped(a),stopped(c)])
+  await button(a,'Enable camera & mic').waitFor()
+  await c.getByText('Reported and blocked.',{exact:true}).waitFor()
+  assert.equal((await db.query("select * from vyro_private.reports where reason='Harassment'")).rows.length,1)
+  assert.equal((await db.query('select * from vyro_private.blocks')).rows.length,1)
+  assert.equal((await db.query('select * from vyro_private.matches where ended_at is null')).rows.length,0)
+  // Advance past the recent-pair exclusion so only the block prevents a rematch.
+  await db.exec("update vyro_private.matches set created_at=now()-interval '10 minutes', ended_at=now()-interval '9 minutes'")
+  await Promise.all([enable(a),enable(c)])
+  await Promise.all([joinQueue(a),joinQueue(c)])
+  await Promise.all([a,c].map(page=>button(page,'Cancel').waitFor()))
+  await Promise.all([a,c].map(page=>page.waitForResponse(response=>
+    response.url().endsWith('/rest/v1/rpc/vyro')&&response.request().postDataJSON().action==='poll'
+  )))
+  assert.equal((await db.query('select * from vyro_private.queue')).rows.length,2)
+  assert.equal((await db.query('select * from vyro_private.matches')).rows.length,2)
+  await Promise.all([a.keyboard.press('Escape'),c.keyboard.press('Escape')])
+  await Promise.all([stopped(a),stopped(c)])
+  assert.deepEqual(errors,[])
+  console.log('PASS: three isolated contexts, PGlite, denial, retry, cancel, relay-only setup, SDP, chat, Next, report, blocked rematch, Escape and camera cleanup. Simulated Auth and devices.',native?'Native WebRTC and local TURN.':'Simulated transport.')
+}catch(e){
+  console.error('Errors:',errors,'Recent actions:',calls.slice(-10))
+  throw e
+}finally{
+  await browser?.close()
+  relayServer?.stop()
+  await server?.close()
+  await db.close()
+  await rm(outDir,{recursive:true,force:true})
+}
+
+if(native)process.exit(0) // Disposable node-turn keeps timers open after stop.

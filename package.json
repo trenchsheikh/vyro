@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:browser": "node browser-smoke.mjs"
+    "test:browser": "node browser-smoke.mjs",
+    "verify": "npm test && npm run build && node qa/matching.mjs"
   },
   "repository": {
     "type": "git",

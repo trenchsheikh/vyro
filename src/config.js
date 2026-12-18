@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 const url=import.meta.env.VITE_SUPABASE_URL, key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-export const supabase=url&&key?createClient(url,key):null;
+export const supabase=url&&key?createClient(url,key,{auth:{flowType:'pkce',detectSessionInUrl:()=>false}}):null;
 export const premiumPrice=import.meta.env.VITE_PREMIUM_PRICE || '';
 import places from './countries.json';
 export const countries=[...places,['OTHER','Prefer not to say','Other','🌍']];

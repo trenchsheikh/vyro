@@ -1,6 +1,8 @@
+import {search,watchRoom} from './roomSession'
+import './room.css'
 import {connect} from './call'
 import {useState,useRef,useEffect} from 'react';
-import {Mic,MicOff,Video,VideoOff,ArrowRight,SendHorizontal,Earth,Flag,Ban,Mars,Venus,UserRound,ChevronDown,MessagesSquare,ShieldCheck,Shuffle,X} from 'lucide-react';
+import {Mic,MicOff,Video,VideoOff,ArrowRight,SendHorizontal,Earth,Flag,Ban,Mars,Venus,UserRound,ChevronDown,MessagesSquare,Shuffle,X} from 'lucide-react';
 import {api} from './api';
 import {countries,countryName,supabase,regions} from './config';
 import {matchingPreference} from './matching';
@@ -14,26 +16,53 @@ function Person({info,self}){
 }
 const options=countries.filter(c=>c[0]!=='OTHER').map(([code,name])=><option key={code} value={code}>{name}</option>);
 export default function Chat({profile,user,openAuth,refresh}){
- const p=profile?.profile;
+ const p=profile?.profile
+ const paused=profile?.matching_enabled===false
  const [country,setCountry]=useState(''),[gender,setGender]=useState('Hidden'),[pref,setPref]=useState('');
  const [stage,setStage]=useState('setup'),[peer,setPeer]=useState(null),[draft,write]=useState(''),[messages,setMessages]=useState([]),[error,warn]=useState(''),[busy,setBusy]=useState(false),[report,setReport]=useState(false);
  const session=useRef(null),feed=useRef(null);
- const local=!supabase,invite=local?new URLSearchParams(location.hash.split('?')[1]).get('preview'):null;
+ const local=!supabase
+ const token=local?new URLSearchParams(location.hash.split('?')[1]).get('preview'):null
+ const invite=/^[0-9a-f-]{36}$/.test(token)?token:null
+ const online=useRef(false), dialog=useRef(null), saving=useRef(false)
+ const [last,setLast]=useState(null),[savingReport,setSavingReport]=useState(false)
+ const [reportError,setReportError]=useState('')
+ const rememberKey=user?.id?'veyro:last:'+user.id:null
+ function remember(match){
+  setLast(match)
+  try{
+   if(match)sessionStorage.setItem(rememberKey,JSON.stringify(match))
+   else sessionStorage.removeItem(rememberKey)
+  }catch{}
+ }
+ useEffect(()=>{
+  if(!rememberKey)return
+  try{
+   const saved=JSON.parse(sessionStorage.getItem(rememberKey))
+   if(saved?.id && saved.time>Date.now()-86400000)setLast(saved)
+  }catch{}
+ },[rememberKey])
  const media=useRef(null),self=useRef(null),remote=useRef(null),generation=useRef(0)
  const [ready,setReady]=useState(false),[muted,mute]=useState(false),[off,pause]=useState(false),[seen,show]=useState(false),[blocked,unlock]=useState(false)
  function release(){
   generation.current++
   media.current?.getTracks().forEach(t=>t.stop())
   media.current=null
+  if(self.current)self.current.srcObject=null
   setReady(false);mute(false);pause(false)
  }
  async function enable(){
   const id=++generation.current
   setBusy(true);warn('')
   try{
-   let shared
-   try{if(invite)shared=window.opener?.['veyroPreview_'+invite]}catch{}
-   const stream=shared?.active?shared.clone():await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:{echoCancellation:true}})
+   if(invite){
+    if(!window.opener?.['veyroPreview_'+invite]?.active)return warn('This preview expired. Start again in the first tab.')
+    // Clone only when the preview actually joins. No capture survives a
+    // cancellation in the other window while this tab is still in setup.
+    setReady(true)
+    return
+   }
+   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:{echoCancellation:true}})
    if(id!==generation.current){stream.getTracks().forEach(t=>t.stop());return}
    self.current.srcObject=media.current=stream
    stream.getTracks().forEach(t=>t.onended=()=>{if(media.current===stream)finish('Device disconnected. Reconnect to try again.')})
@@ -42,40 +71,117 @@ export default function Chat({profile,user,openAuth,refresh}){
   finally{if(id===generation.current)setBusy(false)}
  }
  function toggle(kind){
-  const t=media.current.getTracks().find(t=>t.kind===kind)
+  const t=media.current?.getTracks().find(t=>t.kind===kind)
+  if(!t)return
   t.enabled=!t.enabled
   if(kind==='audio')mute(!t.enabled);else pause(!t.enabled)
  }
- function link(s,initiator){
-  const fail=message=>{if(s===session.current)finish(message)}
-  s.receive=connect(s,media.current,initiator,description=>api('signal',{match_id:s.id,description}),stream=>{
-    const el=remote.current;el.srcObject=stream;el.play().catch(()=>{if(!s.closed)unlock(true)})
-  },fail).catch(()=>fail('Video connection failed. Check your network and retry.'))
+ function play(s,stream){
+  const el=remote.current
+  if(!s||s.closed||!el||!stream)return
+  if(el.srcObject!==stream)el.srcObject=stream
+  el.play().then(()=>{if(!s.closed)unlock(false)}).catch(()=>{if(!s.closed)unlock(true)})
  }
- async function receive(s,description){
-  try{const apply=await s.receive;if(apply&&!s.closed)await apply(description)}
-  catch{if(!s.closed)finish('Could not connect video. Please retry.')}
+ function matched(s,data){
+  if(s.closed)return
+  const fail=message=>{if(!s.closed)finish(message)}
+  if(!s.id){
+   s.id=data.match_id
+   setPeer(data.peer)
+   setStage('talk')
+   s.receive=connect(s,media.current,data.initiator,
+    description=>api('signal',{match_id:s.id,description}),
+    stream=>play(s,stream),fail,{supabase,onConnected:()=>{s.connected=true}}
+   ).catch(()=>fail('Video connection failed. Check your network and retry.'))
+  }
+  // Keep heartbeats and disconnect notifications flowing while ICE gathers.
+  if(data.signal&&!s.received){
+   s.received=true
+   s.receive.then(apply=>{if(apply&&!s.closed)return apply(data.signal)})
+    .catch(()=>fail('Could not connect video. Please retry.'))
+  }
+  if(data.messages?.length){
+   s.after=data.messages.at(-1).id
+   setMessages(old=>old.concat(data.messages).slice(-300))
+  }
  }
  const me={display_name:p?.display_name||'Guest',country,gender};
  useEffect(()=>{if(p)setCountry(c=>c||(p.country==='OTHER'?'':p.country))},[p?.country]);
- useEffect(()=>{const view=window.visualViewport;const size=()=>{document.documentElement.style.setProperty('--view',(view?.height||innerHeight)+'px');document.documentElement.style.setProperty('--offset',(view?.offsetTop||0)+'px')};size();view?.addEventListener('resize',size);view?.addEventListener('scroll',size);const leave=()=>{release();stop();setStage('setup');setBusy(false)};window.addEventListener('pagehide',leave);return()=>{view?.removeEventListener('resize',size);view?.removeEventListener('scroll',size);window.removeEventListener('pagehide',leave);leave()}},[]);
- useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[messages]);
+ useEffect(()=>{
+  if(paused)finish('Live matching is paused. Check again later.')
+ },[paused])
+ useEffect(()=>watchRoom(supabase,user?.id,status=>{
+  online.current=status
+  const s=session.current
+  if(s){s.realtime=status;s.wake?.()}
+ }),[user?.id])
+ useEffect(()=>{
+  const view=window.visualViewport
+  const size=()=>{
+   document.documentElement.style.setProperty('--view',(view?.height||innerHeight)+'px')
+   document.documentElement.style.setProperty('--offset',(view?.offsetTop||0)+'px')
+  }
+  const leave=()=>finish()
+  const key=e=>{
+   if(e.key==='Escape' && !dialog.current?.open && (session.current||media.current)){
+    e.preventDefault()
+    finish()
+   }
+  }
+  size()
+  view?.addEventListener('resize',size)
+  view?.addEventListener('scroll',size)
+  window.addEventListener('pagehide',leave)
+  window.addEventListener('keydown',key)
+  window.addEventListener('veyro:leave',leave)
+  return()=>{
+   view?.removeEventListener('resize',size)
+   view?.removeEventListener('scroll',size)
+   window.removeEventListener('pagehide',leave)
+   window.removeEventListener('keydown',key)
+   window.removeEventListener('veyro:leave',leave)
+   stop()
+   release()
+  }
+ },[])
+ useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[messages])
+ useEffect(()=>{if(report)dialog.current?.showModal()},[report])
  function stop(){
-  const s=session.current;if(!s)return;session.current=null;clearTimeout(s.timer);s.closed=true;s.cancel?.()
+  const s=session.current
+  if(!s)return
+  session.current=null
+  s.closed=true
+  clearTimeout(s.timer)
+  clearInterval(s.check)
+  s.cancel?.()
+  s.detach?.()
+  if(s.id)remember({id:s.id,time:Date.now()})
   if(remote.current)remote.current.srcObject=null
   show(false);unlock(false)
-  if(s.channel){delete window[s.key];s.channel.postMessage({type:'end'});s.channel.close()}
-  else return api('leave').catch(()=>{});
+  if(s.channel){
+   delete window[s.key]
+   s.channel.postMessage({type:'end'})
+   s.channel.close()
+  }
  }
- async function finish(note=''){
-  release();setStage('setup');setReport(false);setPeer(null);setMessages([]);write('');warn(note);setBusy(true);await stop();setBusy(false);
-  if(invite)history.replaceState(null,'','#chat');
+ function finish(note=''){
+  stop();release()
+  setStage('setup');setReport(false);setPeer(null);setMessages([]);write('');warn(note);setBusy(false)
+  if(invite&&location.hash.startsWith('#chat?'))history.replaceState(null,'','#chat')
  }
  function preview(s){
   const token=invite||crypto.randomUUID();const ch=s.channel=new BroadcastChannel('veyro-'+token);
   // A preview is two windows of this origin on the same device.
   // Hand off the existing stream to avoid opening the hardware twice.
   s.key='veyroPreview_'+token
+  if(invite){
+   const shared=window.opener?.[s.key]
+   if(!shared?.active)return finish('This preview expired.')
+   media.current=shared.clone()
+   self.current.srcObject=media.current
+   mute(!media.current.getAudioTracks()[0]?.enabled)
+   pause(!media.current.getVideoTracks()[0]?.enabled)
+  }
   window[s.key]=media.current
   ch.onmessage=({data})=>{
    if(session.current!==s)return;
@@ -85,64 +191,91 @@ export default function Chat({profile,user,openAuth,refresh}){
     try{
      const other=(invite?window.opener:s.other)?.[s.key]
      if(!other)throw Error()
-     remote.current.srcObject=other
+     play(s,other)
+     s.check=setInterval(()=>{
+      const sibling=invite?window.opener:s.other
+      if(!s.closed&&(!sibling||sibling.closed||!other.active))finish('The other tab left the chat.')
+     },1500)
     }catch{finish('Reopen the preview in this browser.')}}
 
-   if(data.type==='message'&&s.linked)setMessages(old=>[...old,{body:data.body}]);
+   if(data.type==='message'&&s.linked)setMessages(old=>[...old.slice(-299),{body:data.body}]);
   };
-  s.timer=setTimeout(()=>finish('Preview expired. Try again with both tabs open.'),90000);
+  s.timer=setTimeout(()=>{if(!s.closed)finish('Preview expired. Try again with both tabs open.')},90000);
   if(invite)ch.postMessage({type:'join',info:me});
   else if(!(s.other=window.open(location.origin+location.pathname+'#chat?preview='+token,'_blank')))finish('Allow pop-ups to open the other side of the preview.');
  }
- async function start(){
-  if(!media.current)return enable();
-  if(!local&&!user)return openAuth('login');
-  if(!local&&!p?.age_verified_at){location.hash='profile';return}
-  if(!country)return warn('Choose your country first.');
-  if(session.current){setBusy(true);await stop();setBusy(false);if(!media.current)return}
-  const s=session.current={after:0};warn('');setMessages([]);setPeer(null);write('');setStage('waiting');
-  if(local){try{preview(s)}catch(e){finish(e.message)}return}
-  const kind=regions.includes(pref)?'region':'country';
-  async function tick(first){
-   try{
-    const data=first?await api('queue',{country,gender,...matchingPreference(kind,pref,profile.premium)}):await api('poll',{after:s.after});
-    if(s!==session.current)return;
-    if(first)refresh();
-    if(data.state==='ended')return finish('Chat ended. You can start another.');
-    if(data.state==='matched'){
-      if(!s.id){s.id=data.match_id;link(s,data.initiator)}
-      if(s.id!==data.match_id)return finish('Another session started.')
-      if(data.signal&&!s.received){s.received=true;await receive(s,data.signal);if(s.closed)return}
-      setPeer(data.peer);setStage('talk');
-      if(data.messages.length){s.after=data.messages.at(-1).id;setMessages(old=>old.concat(data.messages))}
-    }
-    s.timer=setTimeout(()=>tick(false),1200);
-   }catch(e){if(session.current===s)finish(e.message)}
+ function start(){
+  if(saving.current||session.current&&!session.current.id)return
+  if(!local&&!user)return openAuth('login')
+  if(paused){
+   setBusy(true);warn('')
+   refresh().finally(()=>setBusy(false))
+   return
   }
-  tick(true);
+  if(!local&&(!p?.age_verified_at||p.suspended)){location.hash='profile';return}
+  if(!ready)return enable()
+  if(!country)return warn('Choose your country first.')
+  if(!invite&&!media.current?.active)return finish('Please enable your camera again.')
+  stop()
+  const s=session.current={after:0,realtime:online.current}
+  setBusy(false);warn('');setMessages([]);setPeer(null);write('');setStage('waiting')
+  if(local){
+   try{preview(s)}catch{finish('Please reopen the preview in this browser.')}
+   return
+  }
+  const kind=regions.includes(pref)?'region':'country'
+  search(s,api,{country,gender,...matchingPreference(kind,pref,profile.premium)},
+   data=>matched(s,data),finish)
  }
  async function send(e){
-  e.preventDefault();const body=draft.trim(),s=session.current;if(!body||busy||!s)return;
-  setBusy(true);warn('');
-  try{if(local)s.channel.postMessage({type:'message',body});else await api('send',{match_id:s.id,body});
-   if(session.current===s){setMessages(old=>[...old,{body,mine:true}]);write('')}
-  }catch(e){warn(e.message)}finally{setBusy(false)}
+  e.preventDefault()
+  const body=draft.trim(),s=session.current
+  if(!body||busy||!s||s.sending)return
+  s.sending=true
+  setBusy(true);warn('')
+  try{
+   if(local)s.channel.postMessage({type:'message',body})
+   else await api('send',{match_id:s.id,body})
+   if(!s.closed){setMessages(old=>[...old.slice(-299),{body,mine:true}]);write('')}
+  }catch(e){if(!s.closed)warn(e.message)}
+  finally{if(!s.closed){s.sending=false;setBusy(false)}}
  }
- async function safety(action,reason){
-  try{await api(action,{match_id:session.current.id,reason});await finish(action==='report'?'Reported and blocked.':'User blocked.')}catch(e){warn(e.message)}finally{setReport(false)}
+ function openSafety(action,id){
+  if(!id)return
+  finish()
+  setReportError('')
+  setReport({action,id})
  }
+ async function safety(reason){
+  if(saving.current||!report)return
+  saving.current=true
+  setSavingReport(true)
+  let timeout
+  try{
+   await Promise.race([
+    api(report.action,{match_id:report.id,reason}),
+    new Promise((_,reject)=>{timeout=setTimeout(reject,12000)})
+   ])
+   remember(null)
+   setReport(false)
+   warn(report.action==='report'?'Reported and blocked.':'User blocked.')
+  }catch{setReportError('Could not submit. Check your connection and retry within 24 hours of the chat.')}
+  finally{clearTimeout(timeout);saving.current=false;setSavingReport(false)}
+ }
+ const lastReport=last&&!local&&<button className="last-report" onClick={()=>openSafety('report',last.id)}><Flag size={14}/>Report last chat</button>
  return <section className={'studio '+stage}>
  <div className="screens">
  <div className="screen">
- <video ref={remote} muted={local} playsInline autoPlay onPlaying={()=>show(true)}/>
+ {stage!=='talk'&&lastReport}
+ <video ref={remote} muted={local} playsInline autoPlay onPlaying={e=>{if(e.currentTarget.srcObject)show(true)}}/>
  {!seen&&<div className="standby"><MessagesSquare/><strong>{peer?'Connecting…':stage==='waiting'?'Searching…':'Your next match'}</strong></div>}
- {blocked&&<button className="btn primary" onClick={()=>remote.current.play().then(()=>unlock(false)).catch(()=>warn('Enable audio playback in your browser.'))}>Play call</button>}
+ {blocked&&<button className="btn primary" onClick={()=>play(session.current,remote.current.srcObject)}>Play call</button>}
  </div>
  <div className="screen mirror">
  <video ref={self} playsInline muted autoPlay/>
  {(!ready||off)&&<div className="standby"><VideoOff/><strong>{ready?'Camera paused':'Camera off'}</strong></div>}
  <div className="devices">
- {ready?<><button aria-label={muted?'Unmute':'Mute'} aria-pressed={muted} onClick={()=>toggle('audio')}>{muted?<MicOff/>:<Mic/>}</button>
+ {ready&&media.current?<><button aria-label={muted?'Unmute':'Mute'} aria-pressed={muted} onClick={()=>toggle('audio')}>{muted?<MicOff/>:<Mic/>}</button>
  <button aria-label={off?'Resume camera':'Pause camera'} aria-pressed={off} onClick={()=>toggle('video')}>{off?<VideoOff/>:<Video/>}</button>
  {stage==='setup'&&<button aria-label="Stop preview" onClick={release}><X/></button>}</>:null}
  </div>
@@ -154,8 +287,8 @@ export default function Chat({profile,user,openAuth,refresh}){
  <label>Your country<div className="pick"><Badge code={country}/><select aria-label="Your country" value={country} onChange={e=>{setCountry(e.target.value);warn('')}}><option value="">Select country</option>{options}</select><ChevronDown size={17}/></div></label>
  <div><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Hidden',UserRound]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
  {profile?.premium&&<label>Match with<select value={pref} onChange={e=>setPref(e.target.value)}><option value="">Worldwide</option>{regions.map(r=><option key={r}>{r}</option>)}{options}</select></label>}
- <button className="btn primary" disabled={busy} onClick={start}>{!ready?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':!user?'Log in to chat':!p?.age_verified_at?'View verification status':'Find a match'}<ArrowRight size={19}/></button>
- <small role="status">{error||(local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':'Your match sees your country and live video.')}</small>
+ <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&!user?'Log in to chat':paused?'Check availability':!local&&(!p?.age_verified_at||p.suspended)?'View verification status':!ready?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
+ <small role="status">{error||(local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':'Your country is visible. Calls last up to 29 min. Esc to leave.')}</small>
  </div></div>:stage==='waiting'?<div className="waitingbox"><MessagesSquare size={44}/><h2>{local?'Waiting for the other tab…':'Finding a match…'}</h2><p>{local?'Complete the second profile in this browser.':pref?'Waiting for someone in '+countryName(pref).replace('Worldwide',pref)+'.':'Searching worldwide.'}</p><button className="btn secondary" onClick={()=>finish()}>Cancel</button></div>:
  <div className="conversation">
  <div className="people"><Person info={peer}/><Person self info={me}/></div>
@@ -164,8 +297,16 @@ export default function Chat({profile,user,openAuth,refresh}){
  {messages.map((m,i)=><div key={i} className={m.mine?'outgoing':'incoming'}><small>{m.mine?'You':peer.display_name}</small><div dir="auto">{m.body}</div></div>)}</div>
  {error&&<small role="alert">{error}</small>}
  <form className="composer" onSubmit={send}><input placeholder="Write a message…" aria-label="Message" maxLength={1000} value={draft} onChange={e=>write(e.target.value)} readOnly={busy} autoComplete="off"/><button aria-label="Send" disabled={!draft.trim()||busy}><SendHorizontal size={21}/></button></form>
- <div className="chattools">{local?<small>Two-tab preview</small>:<><button onClick={()=>setReport(true)}><Flag size={16}/>Report</button><button onClick={()=>confirm('Block this person and leave?')&&safety('block')}><Ban size={16}/>Block</button></>}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>
- {report&&<div className="overlay"><div className="modal" role="dialog"><h2>Report and block</h2>{['Harassment','Nudity or sexual content','Underage user','Spam or scam','Other'].map(r=><button key={r} className="btn secondary" onClick={()=>safety('report',r)}>{r}</button>)}<button className="btn" onClick={()=>setReport(false)}>Cancel</button></div></div>}
+ <div className="chattools">{local?<small>Two-tab preview</small>:<><button onClick={()=>openSafety('report',session.current?.id)}><Flag size={16}/>Report</button><button onClick={()=>openSafety('block',session.current?.id)}><Ban size={16}/>Block</button></>}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>
  </div>}
- </div></section>
+ </div>
+ {report&&<dialog ref={dialog} aria-labelledby="safety-title" className="modal room-report" onCancel={e=>{e.preventDefault();if(!saving.current)setReport(false)}}>
+  <h2 id="safety-title">{report.action==='block'?'Block this person?':'Report and block'}</h2>
+  <p>Call ended. Your camera and mic are off.</p>
+  {report.action==='block'?<button className="btn primary" disabled={savingReport} onClick={()=>safety()}>Confirm block</button>:
+   ['Harassment','Nudity or sexual content','Underage user','Spam or scam','Other'].map(r=><button key={r} className="btn secondary" disabled={savingReport} onClick={()=>safety(r)}>{r}</button>)}
+  {reportError&&<p role="alert">{reportError}</p>}
+  <button className="btn" disabled={savingReport} onClick={()=>setReport(false)}>Cancel</button>
+ </dialog>}
+ </section>
 }

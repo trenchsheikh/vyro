@@ -1,0 +1,7 @@
+.room .room-report {color:inherit;width:min(420px,94vw);max-height:92dvh;overflow:auto;margin:auto}
+.room-report::backdrop {background:#060519d9;backdrop-filter:blur(10px)}
+.room-report:not([open]) {display:none}
+.room .room-report [role="alert"] {color:#ffc0cb}
+.room .last-report {display:flex;align-items:center;gap:6px;position:absolute;top:8px;left:8px;z-index:2;border-radius:16px;padding:8px 10px;font-size:13px;background:#161328;color:#efc7dc;border:1px solid #ffffff22}
+.room .desk .onboard {overflow-y:auto}
+@media(max-height:490px) and (max-width:760px) and (min-width:500px){.room .studio.setup:has(.fields>label:nth-child(3)){grid-template-rows:100%}}

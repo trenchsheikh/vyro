@@ -1,0 +1,113 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { PGlite } from '@electric-sql/pglite'
+import { readFile, readdir } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+
+test('operator approval, moderator MFA, revocation, shutdown and retention', async (t) => {
+  const db = new PGlite()
+  t.after(() => db.close())
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create schema auth;
+    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz default now());
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    grant usage on schema auth to authenticated;
+    grant execute on function auth.uid() to authenticated;
+  `)
+  for (const file of (await readdir('supabase/migrations')).filter(f => f.endsWith('.sql')).sort()) {
+    await db.exec(await readFile('supabase/migrations/' + file, 'utf8'))
+  }
+  const sql = async (q, params = []) => (await db.query(q, params)).rows
+  const asUser = async (id, q, params, aal = 'aal1') => {
+    await sql("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)", [id,JSON.stringify({sub:id,aal})])
+    await db.exec('set role authenticated')
+    try { return await sql(q,params) }
+    finally { await db.exec('reset role') }
+  }
+  const rpc = async (id, action, payload = {}, aal) =>
+    (await asUser(id, 'select public.vyro($1,$2::jsonb) as data', [action,JSON.stringify({session_id:id,...payload})], aal))[0].data
+  const [a,b,mod,c] = Array.from({length:4}, () => randomUUID())
+  const access = (id, approved) => sql("select vyro_private.set_beta_access($1,$2,'review-01')",[id,approved])
+  const open = flag => sql("select vyro_private.set_matching($1,'control-01')",[flag])
+  for (const id of [a,b,mod,c]) {
+    await sql('insert into auth.users(id,email) values ($1,$2)',[id,id+'@example.test'])
+    await rpc(id,'save_profile',{display_name:'Tester',adult:true,country:'DE'})
+  }
+  await sql('insert into vyro_private.admins(user_id) values ($1)',[mod])
+  assert.equal((await rpc(mod,'profile')).admin,true)
+  assert.equal((await rpc(a,'profile')).matching_enabled,false)
+  await assert.rejects(rpc(mod,'admin_list'),/MFA/)
+  await assert.rejects(rpc(mod,'admin_review',{},null),/MFA/)
+  await assert.rejects(rpc(mod,'admin_appeal'),/MFA/)
+  for (const attempt of [
+    "select vyro_private.api_core('queue')",
+    "select vyro_private.set_matching(true,'change-01')",
+    "select vyro_private.set_beta_access(auth.uid(),true,'review-01')",
+    "select vyro_private.safety_cleanup()",
+    "select * from vyro_private.safety_audit",
+    "update vyro_private.live_control set enabled=true",
+    "insert into vyro_private.beta_access values(auth.uid(),now())"
+  ]) await assert.rejects(asUser(mod,attempt,[],'aal2'),/permission denied/)
+  await assert.rejects(rpc(a,'queue'),/paused/)
+  await sql('update auth.users set email_confirmed_at=null where id=$1',[c])
+  await assert.rejects(access(c,true),/Confirmed email required/)
+  await access(a,true)
+  await access(b,true)
+  await assert.rejects(rpc(a,'queue'),/paused/)
+  await open(true)
+  await sql('update vyro_private.profiles set age_verified_at=now() where user_id=$1',[c])
+  await assert.rejects(rpc(c,'queue'),/beta access/)
+  await rpc(a,'queue')
+  const first = await rpc(b,'queue')
+  assert.equal(first.state,'matched')
+  await access(a,false)
+  await assert.rejects(rpc(a,'relay',{match_id:first.match_id}),/beta access/)
+  assert.equal((await rpc(b,'poll')).state,'ended')
+  await sql('update auth.users set email=$1 where id=$2',['changed@example.test',b])
+  assert.equal((await rpc(b,'profile')).profile.age_verified_at,null)
+  await assert.rejects(rpc(b,'queue'),/beta access/)
+  await access(b,true)
+  await sql('update auth.users set email_confirmed_at=now() where id=$1',[c])
+  await access(c,true)
+  await rpc(b,'queue',{session_id:randomUUID()})
+  const second = await rpc(c,'queue')
+  assert.equal(second.state,'matched')
+  await rpc(c,'send',{match_id:second.match_id,body:'hello'})
+  await access(a,true)
+  await rpc(a,'queue',{session_id:randomUUID()})
+  await open(false)
+  assert.equal((await sql('select count(*)::int n from vyro_private.queue'))[0].n,0)
+  assert.equal((await sql('select count(*)::int n from vyro_private.matches where ended_at is null'))[0].n,0)
+  for (const action of ['queue','poll','relay','send','signal']) {
+    await assert.rejects(rpc(c,action,{match_id:second.match_id}),/paused/)
+  }
+  await rpc(b,'report',{match_id:second.match_id,reason:'Harassment'})
+  const report = (await rpc(mod,'admin_list',{},'aal2')).reports[0]
+  await rpc(mod,'admin_review',{id:report.id,status:'suspended'},'aal2')
+  await rpc(c,'appeal',{details:'Please review the case.'})
+  const appeal = (await rpc(mod,'admin_list',{},'aal2')).appeals[0]
+  await rpc(mod,'admin_appeal',{id:appeal.id,decision:'upheld'},'aal2')
+  await assert.rejects(access(c,true),/ineligible/)
+  await sql('update auth.users set email_confirmed_at=null where id=$1',[mod])
+  await assert.rejects(rpc(mod,'admin_list',{},'aal2'),/Moderators/)
+  await db.exec(`
+    update vyro_private.messages set created_at=now()-interval '20 minutes';
+    update vyro_private.matches set ended_at=now()-interval '3 days';
+    select vyro_private.safety_cleanup();
+  `)
+  assert.deepEqual(await sql('select id from vyro_private.matches'),[{id:second.match_id}])
+  assert.deepEqual(await sql('select id from vyro_private.messages'),[])
+  await db.exec(`
+    update vyro_private.reports set reviewed_at=now()-interval '91 days';
+    update vyro_private.appeals set reviewed_at=now()-interval '91 days';
+    select vyro_private.safety_cleanup();
+  `)
+  assert.deepEqual(await sql('select id from vyro_private.matches'),[])
+  assert.deepEqual(await sql('select id from vyro_private.appeals'),[])
+  assert.deepEqual(await sql('select event from vyro_private.safety_audit where reviewer=$1 order by id',[mod]),
+    [{event:'report_suspended'},{event:'appeal_upheld'}])
+})
