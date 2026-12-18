@@ -1,0 +1,25 @@
+.peer-card{display:block;text-align:left;min-width:0;max-width:100%;pointer-events:auto}
+.peer-card:hover strong{color:#d6baff}
+.peer-card .person:last-child{flex-direction:row;text-align:left}
+.social-bell,.social-title button,.profile-view b,.social-feed article>span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#b092ff18;border:1px solid #cdbeff30;color:#e3d8ff;position:relative}
+.social-bell i,.social-feed i{display:inline-block;width:8px;height:8px;background:#bf9aff;border-radius:50%;box-shadow:0 0 9px #9952ff;margin-left:5px}
+.social-bell i{position:absolute;right:1px;top:0}
+dialog.social-sheet{margin:auto;max-width:none;max-height:none;width:min(430px,94vw);border:1px solid #dfc7ff38;background:linear-gradient(145deg,#21183b,#100f20 65%);color:#fff;padding:0;border-radius:25px;box-shadow:0 24px 70px #03020a99}
+.social-sheet::backdrop{background:#060410aa;backdrop-filter:blur(10px)}
+.social-sheet section{padding:20px;max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+.social-title,.social-tabs,.profile-view span{display:flex;align-items:center;gap:6px}
+.social-title{justify-content:space-between}
+.social-title h2{font-size:22px;letter-spacing:-.04em}
+.social-tabs{margin:18px 0 12px}
+.social-tabs button,.profile-view span{font-size:13px;border:1px solid #c5afff36;border-radius:24px;padding:8px 11px;color:#ded4ef}
+.social-tabs button[aria-pressed=true],.profile-view span{background:#875af435;border-color:#b299ff;color:#f6efff}
+.social-feed article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 6px;font-size:15px;overflow-wrap:anywhere}
+.social-feed .earned{background:linear-gradient(120deg,#7548e139,#33146047);border:1px solid #a577ff4a;padding-inline:9px;border-radius:16px;margin:6px 0}
+.social-feed p,.profile-view p,.profile-view small{color:#cac3e3;font-size:14px;line-height:1.5}
+.social-feed>p{padding:25px 10px;text-align:center}
+.social-feed time{font-size:12px;color:#c4b8d9;white-space:nowrap}
+.profile-view{display:grid;justify-items:center;gap:10px;text-align:center;padding:18px 0}
+.profile-view h3{font-size:25px;overflow-wrap:anywhere}
+.profile-view b{width:72px;height:72px;font-size:32px;background:linear-gradient(140deg,#995aff,#432194)}
+.profile-view small{font-size:12px;margin-top:10px}
+@media(max-width:420px){.social-bell{width:31px;height:31px}.social-sheet section{padding:15px}.social-tabs button{padding-inline:9px}}

@@ -2,10 +2,13 @@ import {useEffect,useRef,useState} from 'react'
 import {Globe,MapPin,Search,Check,ChevronDown,X} from 'lucide-react'
 import {countries,regions,countryName,countryFlag} from './config'
 
-export default function Location({country,setCountry,pref,setPref,premium}){
+export default function Location({country,setCountry,pref,setPref,premium,band,setBand,age,setAge}){
  const box=useRef(null),lookup=useRef(null)
  const [tab,select]=useState(''),[query,filter]=useState(''),[notice,status]=useState('')
  const [pending,wait]=useState(false)
+ const bands=['18-24','25-34','35-44','45-54','55+']
+ const upgrade=()=>{close();location.hash='premium'}
+ const options=bands.map(b=><option key={b}>{b}</option>)
  const place=code=>!code?'🌐 Worldwide':regions.includes(code)?'🌐 '+code:countryFlag(code)+' '+countryName(code)
  const choices=[['','Worldwide','','🌐'],...(premium?regions.map(r=>[r,r,'','🌐']):[]),...countries.filter(c=>c[0]!=='OTHER')]
  useEffect(()=>{
@@ -36,7 +39,7 @@ export default function Location({country,setCountry,pref,setPref,premium}){
  return <>
  <div className="locations">
   <button aria-label="Location" onClick={()=>select('origin')}><span><MapPin size={15}/>Location</span><strong>{place(country)}</strong><ChevronDown size={16}/></button>
-  <button aria-label="Match with" onClick={()=>select('target')}><span><Globe size={15}/>Match with</span><strong>{place(pref)}</strong><ChevronDown size={16}/></button>
+  <button aria-label="Match with" onClick={()=>select('target')}><span><Globe size={15}/>Match with</span><strong>{place(pref)}{age&&premium?' · '+age:''}</strong><ChevronDown size={16}/></button>
  </div>
  <dialog className="geo" ref={box} aria-labelledby="geo-title" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===box.current)close()}}>
  <div className="geo-inner">
@@ -47,9 +50,15 @@ export default function Location({country,setCountry,pref,setPref,premium}){
    <button className="btn primary" onClick={locate} disabled={pending}><MapPin size={18}/>{pending?'Checking…':'Allow country lookup'}</button>
    <button className="btn secondary" onClick={()=>{setCountry('');close()}}>Stay Worldwide</button>
   </>:<>
+   <div className="age-options">
+    <label>My age range<select value={band} onChange={e=>setBand(e.target.value)}><option value="">Private</option>{options}</select></label>
+    {premium?<label>Match ages<select value={age} onChange={e=>setAge(e.target.value)}><option value="">Any adult</option>{options}</select></label>:<button className="btn secondary" onClick={upgrade}>Age range ✦</button>}
+   </div>
+   {premium&&<button className="btn primary" onClick={close}>Done</button>}
+   {!premium&&<p>Worldwide is free. Choose a country with Premium.</p>}
    <label className="geo-search"><Search size={18}/><input aria-label="Search countries" type="search" placeholder="Search countries" value={query} onChange={e=>filter(e.target.value)}/></label>
    <div className="geo-list">{choices.filter(([code,name])=>(name+' '+code).toLowerCase().includes(query.toLowerCase().trim())).map(([code,name,,flag])=>
-    <button key={code} aria-pressed={code===pref} onClick={()=>{setPref(code);close()}}><span aria-hidden="true">{flag}</span>{name}{code===pref&&<Check size={17}/>}</button>)}
+    <button key={code} aria-pressed={code===pref} onClick={()=>{if(code&&!premium)return upgrade();setPref(code);close()}}><span aria-hidden="true">{flag}</span>{name}{code===pref&&<Check size={17}/>}</button>)}
    <p>No locations found</p></div>
   </>}
  </div></dialog>

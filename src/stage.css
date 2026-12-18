@@ -1,0 +1,40 @@
+.x-social{display:grid;place-items:center;color:#eee9ff;width:32px;height:34px;border-radius:50%;flex:none}
+.x-social:hover{background:#ffffff1a}
+.age-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.age-options select,.age-options .btn{font-size:14px;padding:8px 10px;min-height:44px}
+.age-options .btn{color:#dfc9ff}
+.room .studio.talk:not(.immersive){
+ position:relative;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) 72px;gap:12px;
+}
+.room .studio.talk.expanded{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;z-index:100;background:#090817;padding:14px}
+.talk:not(.immersive) .screens{grid-template:100% / repeat(2,minmax(0,1fr));gap:12px}
+.talk:not(.immersive) .desk{position:static;overflow:visible;border-radius:24px;background:#19162be8}
+.talk:not(.immersive) .conversation{display:flex;flex-direction:row;gap:10px;align-items:center;overflow:visible;min-width:0;padding:0 16px;background:none}
+.talk:not(.immersive) .people{border:0;padding:0;min-width:0;flex:1;gap:12px}
+.talk:not(.immersive) .people>*{min-width:0;max-width:48%}
+.talk:not(.immersive) .chattools{gap:7px}
+.talk:not(.immersive) .chattools>button{padding:0 13px;border-radius:24px;background:#ffffff0d;border:1px solid #ffffff20}
+.talk:not(.immersive) .chattools>button:last-child{background:#7743ee}
+.talk:not(.immersive) .chattools>button:hover{filter:brightness(1.25);border-color:#c7abff}
+.talk:not(.immersive) .chat-body{position:absolute;z-index:8;right:14px;bottom:98px;display:flex;flex-direction:column;width:min(364px,90%);height:min(460px,calc(100% - 120px));border:1px solid #ddd4ff42;border-radius:24px;padding:16px;background:#171328f2;box-shadow:0 18px 60px #04020f88;backdrop-filter:blur(18px)}
+.talk:not(.immersive) .chat-head button{display:grid;place-items:center;background:#ffffff12;border-radius:50%;width:32px;height:32px}
+.talk:not(.immersive) .composer{display:flex}
+.talk:not(.immersive) .call-notes{bottom:22px}
+.talk:not(.immersive) .conversation>[role=alert]{position:absolute;top:14px;left:16px;padding:9px;background:#161525;border-radius:14px;z-index:4}
+.talk:not(.immersive) .react-box .reaction-menu button{font-size:23px;justify-content:center}
+.talk:not(.immersive) .reaction-menu{left:auto;right:0}
+@media(max-width:1050px){
+ .talk:not(.immersive) .people>.person{display:none}
+ .talk:not(.immersive) .people>*{max-width:100%}
+ .talk:not(.immersive) .chattools>button{padding:0 9px;gap:4px}
+}
+@media(max-width:880px){
+ .app header .nav-actions{gap:5px}
+ .app .nav-actions .x-social{width:26px}
+}
+@media(max-width:410px){
+ .app .nav-actions .login{font-size:12px;padding:3px}
+ .app header .nav-actions{gap:3px}
+ .app .nav-actions .btn{padding-inline:10px}
+ .app .nav-actions .guest-name{display:none}
+}

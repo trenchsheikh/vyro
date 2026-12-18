@@ -1,3 +1,5 @@
+import {PeerProfile} from './Social'
+import {useEffects} from './Effects'
 import MatchGlobe from './MatchGlobe'
 import {search,watchRoom} from './roomSession'
 import './room.css'
@@ -7,7 +9,7 @@ import {Reactions,Overlays,useCallLayout} from './CallTools'
 import {Maximize2,Minimize2,History,MessageCircle,PhoneOff,SkipForward} from 'lucide-react'
 import {connect} from './call'
 import {useState,useRef,useEffect} from 'react';
-import {Mic,MicOff,Video,VideoOff,ArrowRight,SendHorizontal,Earth,Flag,Ban,Mars,Venus,EyeOff,ChevronDown,MessagesSquare,Shuffle,X} from 'lucide-react';
+import {Mic,MicOff,Video,VideoOff,ArrowRight,SendHorizontal,Earth,Flag,Ban,Mars,Venus,UserRound,ChevronDown,MessagesSquare,Shuffle,X} from 'lucide-react';
 import {api} from './api';
 import {countryName,supabase,regions} from './config';
 import {matchingPreference} from './matching';
@@ -24,9 +26,24 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  const previewGuest=guest&&!user
  const eligible=profile?.live_eligible===true&&!p?.suspended
  const paused=import.meta.env.RELAY_UNAVAILABLE || profile?.matching_enabled===false
- const [gender,setGender]=useState('Hidden');
+ const [gender,setGender]=useState('Other')
+ const bandKey='veyro:band:'+user?.id
+ const [band,changeBand]=useState(()=>{
+  try{return sessionStorage.getItem(bandKey)||''}catch{return ''}
+ })
+ function setBand(next){
+  changeBand(next)
+  if(user)try{sessionStorage.setItem(bandKey,next)}catch{}
+ }
+ useEffect(()=>{
+  function sync(){try{changeBand(sessionStorage.getItem(bandKey)||'')}catch{}}
+  window.addEventListener('veyro:band',sync)
+  return ()=>window.removeEventListener('veyro:band',sync)
+ },[bandKey])
+ const [age,setAge]=useState('')
+ useEffect(()=>{if(!profile?.premium){setPref('');setAge('')}},[profile?.premium,setPref])
  const [stage,setStage]=useState('setup'),[peer,setPeer]=useState(null),[draft,write]=useState(''),[messages,setMessages]=useState([]),[error,warn]=useState(''),[busy,setBusy]=useState(false),[report,setReport]=useState(false);
- const {root,pip,move,compact,phone,expanded,toggle:expand,panel,panelTo}=useCallLayout(stage)
+ const {root,pip,move,compact,expanded,toggle:expand,panel,panelTo}=useCallLayout(stage)
  const previouslyEnabled=useRef(false),input=useRef(null),sequence=useRef(0)
  function append(items){
   const batch=items.map(m=>({...m,key:++sequence.current,until:Date.now()+10000}))
@@ -56,7 +73,9 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  },[rememberKey])
  const media=useRef(null),self=useRef(null),remote=useRef(null),generation=useRef(0)
  const [ready,setReady]=useState(false),[muted,mute]=useState(false),[off,pause]=useState(false),[seen,show]=useState(false),[blocked,unlock]=useState(false)
+ const fx=useEffects({media,self,session,off,ready,finish})
  function release(){
+  fx.reset()
   generation.current++
   media.current?.getTracks().forEach(t=>t.stop())
   media.current=null
@@ -88,6 +107,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   const t=media.current?.getTracks().find(t=>t.kind===kind)
   if(!t)return
   t.enabled=!t.enabled
+  if(kind==='video')fx.enabled(t.enabled)
   if(kind==='audio')mute(!t.enabled);else pause(!t.enabled)
  }
  function play(s,stream){
@@ -159,7 +179,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   }
  },[])
  useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[messages,panel])
- useEffect(()=>{if(panel==='write')input.current?.focus()},[panel])
+ useEffect(()=>{if(panel==='write'||(!compact&&panel))input.current?.focus()},[panel])
  useEffect(()=>{if(report)dialog.current?.showModal()},[report])
  function stop(){
   const s=session.current
@@ -243,7 +263,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    return
   }
   const kind=regions.includes(pref)?'region':'country'
-  search(s,api,{country:country||'OTHER',gender,...matchingPreference(kind,pref,profile.premium)},
+  search(s,api,{country:country||'OTHER',gender,age_band:band,pref_age:profile.premium?age:'',...matchingPreference(kind,pref,profile.premium)},
    data=>matched(s,data),finish)
  }
  async function send(e,reaction){
@@ -261,7 +281,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  }
  function openSafety(action,id){
   if(!id)return
-  finish()
+  if(action==='block')finish()
   setReportError('')
   setReport({action,id})
  }
@@ -275,9 +295,9 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
     api(report.action,{match_id:report.id,reason}),
     new Promise((_,reject)=>{timeout=setTimeout(reject,12000)})
    ])
-   remember(null)
+   if(report.action==='block')remember(null)
    setReport(false)
-   warn(report.action==='report'?'Reported and blocked.':'User blocked.')
+   warn(report.action==='report'?'Report saved.':'User blocked.')
   }catch{setReportError('Could not submit. Check your connection and retry within 24 hours of the chat.')}
   finally{clearTimeout(timeout);saving.current=false;setSavingReport(false)}
  }
@@ -285,13 +305,14 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  const devices=ready&&media.current&&<>
   <button aria-label={muted?'Unmute':'Mute'} aria-pressed={muted} onClick={()=>toggle('audio')}>{muted?<MicOff/>:<Mic/>}</button>
   <button aria-label={off?'Resume camera':'Pause camera'} aria-pressed={off} onClick={()=>toggle('video')}>{off?<VideoOff/>:<Video/>}</button>
+  {fx.button}
  </>
  const safetyButtons=!local&&<>
   <button aria-label="Report" onClick={()=>openSafety('report',session.current?.id)}><Flag size={17}/>{!compact&&'Report'}</button>
   <button aria-label="Block" onClick={()=>openSafety('block',session.current?.id)}><Ban size={17}/>{!compact&&'Block'}</button>
  </>
  const chatForm=<form className="composer" onSubmit={send}>
-  {!compact&&<Reactions send={send} busy={busy}/>}
+
   <input ref={input} placeholder="Write a message…" aria-label="Message" maxLength={1000} value={draft} onChange={e=>write(e.target.value)} readOnly={busy} autoComplete="off"/>
   <button aria-label="Send" disabled={!draft.trim()||busy}><SendHorizontal size={21}/></button>
  </form>
@@ -299,10 +320,10 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <div className="screens">
  <div className="screen">
  {stage!=='talk'&&lastReport}
- {stage==='talk'&&!phone&&!compact&&<button className="expand-call" aria-label="Full screen" onClick={expand}><Maximize2 size={18}/></button>}
+ {stage==='talk'&&!compact&&<button className="expand-call" aria-label={expanded?"Exit full screen":"Full screen"} onClick={expand}>{expanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>}
  <video ref={remote} muted={local} playsInline autoPlay onPlaying={e=>{if(e.currentTarget.srcObject)show(true)}}/>
  {!seen&&<MatchGlobe stage={stage}/>}
- {stage==='talk'&&<Overlays messages={messages} name={peer.display_name} compact={compact&&panel!=='history'}/>}
+ {stage==='talk'&&<Overlays messages={messages} name={peer.display_name} compact={panel!=='history'}/>}
  {blocked&&<button className="btn primary" onClick={()=>play(session.current,remote.current.srcObject)}>Play call</button>}
  </div>
  <div className="screen mirror" ref={pip} {...move}>
@@ -314,8 +335,8 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {stage==='setup'?<div className="onboard">
  <div className="welcome"><h1>{guest||user?.is_anonymous?'Hi, '+(guest||p?.display_name||'guest')+'!':'Ready to talk?'} <span aria-hidden="true">👋</span></h1></div>
  <div className="fields">
- <Location country={country} setCountry={setCountry} pref={pref} setPref={setPref} premium={profile?.premium}/>
- <div><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Hidden',EyeOff]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
+ <Location country={country} setCountry={setCountry} pref={pref} setPref={setPref} premium={profile?.premium} band={band} setBand={setBand} age={age} setAge={setAge}/>
+ <div><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Other',UserRound]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
  <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':!local&&!profile?'Check access':paused?'Check availability':!local&&!eligible?'View verification status':!ready&&(!previouslyEnabled.current||local)?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
  <small role="status">{error||(previewGuest?'Offline preview. Leave and rejoin to connect.':!local&&!user?null:local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':!profile?'Checking access. Retry if needed.':null)}</small>
  <div className="clean-note"><b>18+</b> Keep it clean</div>
@@ -324,12 +345,11 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {compact?<div className="above-call">
   <button className="hangup" aria-label="End" onClick={()=>finish()}><PhoneOff size={19}/></button>
   {safetyButtons}
-  {expanded&&<button aria-label="Exit full screen" onClick={expand}><Minimize2 size={19}/></button>}
- </div>:<div className="people"><Person info={peer}/><Person self info={me}/></div>}
- {compact&&!panel&&<div className="caller"><Person info={peer}/></div>}
- {(!compact||panel)&&<div className="chat-body">
- {compact&&<div className="chat-head"><strong>{panel==='history'?'Chat history':'Message'}</strong><button aria-label="Close chat" onClick={()=>panelTo('')}><X size={18}/></button></div>}
- {(!compact||panel==='history')&&<>
+ </div>:<div className="people"><PeerProfile key={session.current?.id} matchId={session.current?.id} peer={peer}><Person info={peer}/></PeerProfile><Person self info={me}/></div>}
+ {compact&&!panel&&<div className="caller"><PeerProfile key={session.current?.id} matchId={session.current?.id} peer={peer}><Person info={peer}/></PeerProfile></div>}
+ {panel&&<div className="chat-body">
+ <div className="chat-head"><strong>{panel==='history'?'Chat history':'Message'}</strong><button aria-label="Close chat" onClick={()=>panelTo('')}><X size={18}/></button></div>
+ {(panel==='history')&&<>
  <div className="transcript" ref={feed} role="log" aria-label="Messages">
  {!messages.length&&<div className="emptychat"><MessagesSquare size={36}/><h2>Say hello to {peer.display_name}</h2><button onClick={()=>write('Hey! What’s your favourite place in '+countryName(peer.country)+'?')}>Try an opener <Shuffle size={15}/></button></div>}
  {messages.map((m,i)=><div key={m.key} className={m.mine?'outgoing':'incoming'}><small>{m.mine?'You':peer.display_name}</small><div dir="auto">{m.body}</div></div>)}</div>
@@ -343,12 +363,16 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {devices}
  <Reactions send={send} busy={busy}/>
  {!local&&<button className="skip" aria-label="Next" onClick={start}>Next <SkipForward size={16}/></button>}
- </div>:<div className="chattools">{local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>}
+ </div>:<div className="chattools">
+ <button aria-label="Open chat" aria-expanded={!!panel} onClick={()=>panelTo(panel?'':'history')}><MessageCircle size={18}/>Messages</button>
+ <Reactions send={send} busy={busy}/>
+ {local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>}
  </div>}
  </div>
+ {fx.dialog}
  {report&&<dialog ref={dialog} aria-labelledby="safety-title" className="modal room-report" onCancel={e=>{e.preventDefault();if(!saving.current)setReport(false)}}>
-  <h2 id="safety-title">{report.action==='block'?'Block this person?':'Report and block'}</h2>
-  <p>Call ended. Your camera and mic are off.</p>
+  <h2 id="safety-title">{report.action==='block'?'Block this person?':'Report this person'}</h2>
+  <p>{report.action==='block'?'Call ended. You won’t match with this account again once confirmed.':'Choose a reason to save your report. To stop matching with this account, use Block.'}</p>
   {report.action==='block'?<button className="btn primary" disabled={savingReport} onClick={()=>safety()}>Confirm block</button>:
    ['Harassment','Nudity or sexual content','Underage user','Spam or scam','Other'].map(r=><button key={r} className="btn secondary" disabled={savingReport} onClick={()=>safety(r)}>{r}</button>)}
   {reportError&&<p role="alert">{reportError}</p>}

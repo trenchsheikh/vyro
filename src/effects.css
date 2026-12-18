@@ -1,0 +1,25 @@
+dialog.effects{margin:auto;padding:18px;width:min(410px,95vw);max-height:calc(var(--view,100dvh) - 26px);overflow:auto;border:1px solid #ddd3ff40;background:#19152afa;color:white;border-radius:22px;box-shadow:0 20px 70px #0008;overscroll-behavior:contain}
+.effects::backdrop{background:#06041699;backdrop-filter:blur(10px)}
+.effects .fx-title,.effects .fx-tools,.effects .fx-options,.effects button{display:flex;align-items:center;gap:6px}
+.fx-title{justify-content:space-between;margin-bottom:10px}
+.effects h2{font-size:20px;letter-spacing:-.04em}
+.effects button{justify-content:center;font-size:13px;min-height:38px;border-radius:13px;background:#ffffff0d;border:1px solid #ffffff18;padding:5px 8px}
+.effects video{display:block;width:100%;height:min(22dvh,180px);object-fit:contain;border-radius:14px;background:#090815;margin-bottom:9px}
+.effects fieldset{border:0;padding:0;min-width:0;margin:0}
+.fx-tools button,.fx-options button{flex:1;min-width:0}
+.effects h3{font-size:14px;margin:14px 0 7px}
+.effects .fx-options button{flex-direction:column;padding:4px 3px;font-size:11px}
+.fx-options i{height:36px;width:100%;border-radius:9px;background:url('/match-world.webp') center/cover;background-blend-mode:color}
+.scenes i{background:linear-gradient(135deg,#303043,#090818)}
+.scenes button:nth-child(2) i{background:linear-gradient(135deg,#bd89ff,#371675)}
+.scenes button:nth-child(3) i{background:linear-gradient(135deg,#aceaff,#3066a9)}
+.scenes button:nth-child(4) i{background:linear-gradient(135deg,#334358,#060815)}
+.effects button[aria-pressed=true]{border-color:#be99ff;background:#9855ff33}
+.effects button:enabled:hover{background:#b58aff33}
+.effects .fx-clear{margin:12px auto 7px;width:100%}
+.effects small{display:block;color:#cec7ec;font-size:12px;text-align:center}
+@media(max-width:420px){
+ .mirror .devices{gap:3px}
+ .mirror .devices button{width:clamp(30px,9vw,38px);height:clamp(30px,9vw,38px)}
+ .immersive .call-dock{padding-inline:6px;--circle:clamp(34px,10.5vw,44px);gap:3px}
+}

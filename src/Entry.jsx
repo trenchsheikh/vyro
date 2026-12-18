@@ -35,15 +35,18 @@ export default function Entry({mode,setMode,onGuest}){
    const name=guestName(data.get('name'),data.get('age'))
    wait(true)
    if(supabase){
-    const {error}=await supabase.auth.signInAnonymously({options:{captchaToken:captcha||undefined,data:{display_name:name,adult:true}}})
+    const {data:session,error}=await supabase.auth.signInAnonymously({options:{captchaToken:captcha||undefined,data:{display_name:name,adult:true}}})
     if(error)throw Error(error.status===429?'Too many attempts. Wait before trying again.':'Guest sign-in unavailable. Try again shortly.')
+    const age=Number(data.get('age'))
+    const band=age<25?'18-24':age<35?'25-34':age<45?'35-44':age<55?'45-54':'55+'
+    try{sessionStorage.setItem('veyro:band:'+session.user.id,band);window.dispatchEvent(new Event('veyro:band'))}catch{}
    }
    onGuest(supabase?null:name)
   }catch(err){warn(err.message);wait(false);token('');retry(n=>n+1)}
  }
  return <>
   <h2>{guest?'Your guest profile':'Welcome to Veyro'}</h2>
-  <p>{guest?'Choose a name others can see. Your age stays private.':'18+ only. No account needed to chat.'}</p>
+  <p>{guest?'Choose a name others can see. Your age range helps match you. Your exact age stays private.':'18+ only. No account needed to chat.'}</p>
   {guest?<form onSubmit={submit} className="guest-form">
    <label>Display name<input name="name" placeholder="Your first name or nickname" autoComplete="nickname" required maxLength={40}/></label>
    <label>Age<input name="age" placeholder="18+" inputMode="numeric" maxLength={3} autoComplete="off" required/></label>

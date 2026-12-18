@@ -132,6 +132,16 @@ async function participant(account,desktop){
     const url=new URL(request.url())
     if(url.origin!==origin)return route.abort()
     if(url.pathname==='/api/location')return route.fulfill({json:{country:account.country}})
+    const social=url.pathname.split('/').at(-1)
+    if(['veyro_activity','veyro_visit'].includes(social)){
+      const body=request.postDataJSON()
+      const data=await db.transaction(async tx=>{
+        await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[account.id])
+        await tx.exec('set local role authenticated')
+        return (await tx.query('select public.'+social+'($1) as result',[body.room??body.mark_read])).rows[0].result
+      })
+      return route.fulfill({json:data})
+    }
     const relay=url.pathname==='/api/turn'
     if(!relay&&url.pathname!=='/rest/v1/rpc/vyro')return route.continue()
     try{
@@ -183,11 +193,15 @@ try{
   await joinQueue(a)
   await button(a,'Cancel').click()
   await stopped(a)
-  await enable(b)
   await button(b,'Match with').click()
   await b.getByLabel('Search countries').fill('Japan')
   await b.screenshot({path:'/tmp/country.png'})
   await button(b,'Japan').click()
+  await b.locator('.premium-page').waitFor()
+  await button(b,'Start video chat').click()
+  await button(b,'Location').click()
+  await button(b,'Allow country lookup').click()
+  await enable(b)
   await joinQueue(a)
   await joinQueue(b)
   for(const page of [a,b]){
@@ -202,6 +216,28 @@ try{
       rows.some(r=>r.type==='inbound-rtp'&&r.kind==='video'&&r.framesDecoded>2)&&
       rows.some(r=>r.type==='inbound-rtp'&&r.kind==='audio'&&r.packetsReceived>2)
   },null,{polling:150})
+  if(native){
+    // Sample the actual decoded remote video, not the local preview.
+    const color=mono=>{
+      const video=document.querySelector('.screens .screen video')
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=12
+      const ctx=canvas.getContext('2d')
+      ctx.drawImage(video,0,0,12,12)
+      const data=ctx.getImageData(0,0,12,12).data
+      let chroma=0,luma=0
+      for(let i=0;i<data.length;i+=4){chroma+=Math.abs(data[i+1]-data[i]);luma+=data[i+1]}
+      return luma>1000&&(mono?chroma<1440:chroma>4000)
+    }
+    await b.waitForFunction(color,false,{polling:200})
+    await button(a,'Camera effects').click()
+    await button(a,'Mono').click()
+    await b.waitForFunction(color,true,{polling:200})
+    await button(a,'Remove effects').click()
+    await b.waitForFunction(color,false,{polling:200})
+    await button(a,'Close effects').click()
+    console.log('Remote decoded color → mono → color passed')
+  }
   for(const action of ['relay','signal']){
     const requests=calls.filter(c=>c.action===action)
     assert.equal(requests.length,2)
@@ -209,7 +245,7 @@ try{
     assert.ok(requests[0].match)
   }
   for(const [sender,recipient,body] of [[a,b,'Good morning'],[b,a,'Hello from New York']]){
-    if(sender===b)await button(b,'Open chat').click()
+    await button(sender,'Open chat').click()
     await sender.getByLabel('Message',{exact:true}).fill(body)
     await button(sender,'Send').click()
     if(recipient===b)await b.locator('.call-notes').getByText(body).waitFor()
@@ -224,12 +260,16 @@ try{
   await b.mouse.move(42,265,{steps:6})
   await b.mouse.up()
   assert.ok((await mini.boundingBox()).x<60)
+  await button(a,'View profile of Jules').click()
+  await a.getByText('Your match can see that you viewed their profile.').waitFor()
+  await button(a,'Close').click()
   await button(a,'Reactions').click()
   await button(a,'React 🔥').click()
   await b.locator('.bursts span').getByText('🔥').waitFor({state:'attached'})
   await button(b,'Reactions').click()
   await button(b,'React 👋').click()
   await a.locator('.transcript').getByText('👋').waitFor()
+  await button(a,'Close chat').click()
   await button(a,'Full screen').click()
   await button(a,'Exit full screen').click()
   await b.locator('.call-notes>div').first().waitFor({state:'detached',timeout:13000})
@@ -265,18 +305,26 @@ try{
   await button(a,'Next').click()
   await stopped(b)
   await button(b,'Report last chat').waitFor()
+  await button(b,'Notifications').click()
+  await b.getByText('First impression').waitFor()
+  await b.getByText('Viewed your profile').waitFor()
+  await button(b,'Close').click()
   await a.waitForFunction(()=>peers[2]?.connectionState==='connected')
   await c.waitForFunction(()=>peers[0]?.connectionState==='connected')
   assert.equal(await a.evaluate(()=>peers[1].connectionState),'closed')
   assert.equal(await a.evaluate(()=>tracks.length),4)
   assert.equal(await a.getByText('Hello from New York',{exact:true}).count(),0)
   await button(c,'Report').click()
-  // Reporting must immediately cut capture, even before a reason is chosen.
-  await stopped(c)
+
   await button(c,'Harassment').click()
+  await c.getByText('Report saved.',{exact:true}).waitFor()
+  assert.equal((await db.query('select * from vyro_private.blocks')).rows.length,0)
+  await button(c,'Block').click()
+  await stopped(c)
+  await button(c,'Confirm block').click()
   await Promise.all([stopped(a),stopped(c)])
   await button(a,'Find a match').waitFor()
-  await c.getByText('Reported and blocked.',{exact:true}).waitFor()
+  await c.getByText('User blocked.',{exact:true}).waitFor()
   assert.equal((await db.query("select * from vyro_private.reports where reason='Harassment'")).rows.length,1)
   assert.equal((await db.query('select * from vyro_private.blocks')).rows.length,1)
   assert.equal((await db.query('select * from vyro_private.matches where ended_at is null')).rows.length,0)

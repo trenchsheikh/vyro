@@ -39,7 +39,7 @@ export function useCallLayout(stage){
  const root=useRef(null),pip=useRef(null),drag=useRef(null)
  const [expanded,expand]=useState(false),[panel,panelTo]=useState('')
  const [phone,mobile]=useState(()=>matchMedia('(max-width:760px), (max-height:500px) and (pointer:coarse)').matches)
- const compact=stage==='talk'&&(phone||expanded)
+ const compact=stage==='talk'&&phone&&!expanded
  function place(x,y){
   const el=pip.current
   if(!el)return
@@ -67,7 +67,7 @@ export function useCallLayout(stage){
   expand(false)
   if(document.fullscreenElement===root.current)document.exitFullscreen().catch(()=>{})
  }
- useEffect(()=>{if(stage!=='talk')shrink()},[stage])
+ useEffect(()=>{if(stage!=='talk'){shrink();panelTo('')}},[stage])
  useEffect(()=>{
   const key=e=>{
    if(e.key!=='Escape'||e.defaultPrevented)return
