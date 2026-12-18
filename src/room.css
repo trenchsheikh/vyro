@@ -72,3 +72,25 @@
  .setup .desk .onboard .fields button {transition:none;transform:none!important}
 }
 .setup .fields>small {margin-top:0}
+
+.mirror .camera-rest {
+ position:absolute;inset:0;container-type:size;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,#200d40,#0d081e 78%);
+}
+.camera-rest img {
+ position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+ width:min(115cqw,97cqh,440px);max-width:none;
+ mask-image:radial-gradient(circle,#000 45%,transparent 70%);
+}
+.camera-rest strong {
+ position:absolute;top:calc(44% + min(35cqw,30cqh,136px));
+ color:#f1eaff;font-size:clamp(12px,4.5cqh,16px);
+}
+.mirror:has(.devices button) .camera-rest {bottom:52px}
+.mirror:has(.devices button) .camera-rest::after {
+ content:'';position:absolute;top:100%;width:100%;height:52px;background:#0d081e;
+}
+@media(prefers-reduced-motion:no-preference){
+ .camera-rest img {animation:camera-glow 3.6s ease-in-out infinite alternate}
+ @keyframes camera-glow {from{opacity:.78}to{opacity:1}}
+}

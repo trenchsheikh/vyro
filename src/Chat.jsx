@@ -307,7 +307,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  </div>
  <div className="screen mirror" ref={pip} {...move}>
  <video ref={self} playsInline muted autoPlay/>
- {(!ready||off)&&<div className="standby"><VideoOff/><strong>{ready?'Camera paused':'Camera off'}</strong></div>}
+ {(!ready||off)&&<div className="standby camera-rest"><img src="/camera-off.webp" alt="" draggable={false}/><strong>{ready?'Camera paused':'Camera off'}</strong></div>}
  {!compact&&<div className="devices">{devices}{ready&&stage==='setup'&&<button aria-label="Stop preview" onClick={()=>{previouslyEnabled.current=false;release()}}><X/></button>}</div>}
  </div></div>
  <div className="desk">
