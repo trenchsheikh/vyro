@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Globe,MapPin,Search,Check,ChevronDown,X} from 'lucide-react'
 import {countries,regions,countryName,countryFlag} from './config'
 
-export default function Location({country,setCountry,pref,setPref,premium,band,setBand,age,setAge}){
+export default function Location({country,setCountry,pref,setPref,premium,band,setBand,age,setAge,introAge,changeIntroAge}){
  const box=useRef(null),lookup=useRef(null)
  const [tab,select]=useState(''),[query,filter]=useState(''),[notice,status]=useState('')
  const [pending,wait]=useState(false)
@@ -54,6 +54,11 @@ export default function Location({country,setCountry,pref,setPref,premium,band,s
     <label>My age range<select value={band} onChange={e=>setBand(e.target.value)}><option value="">Private</option>{options}</select></label>
     {premium?<label>Match ages<select value={age} onChange={e=>setAge(e.target.value)}><option value="">Any adult</option>{options}</select></label>:<button className="btn secondary" onClick={upgrade}>Age range ✦</button>}
    </div>
+   <label className="intro-age">Age shown on calls in this tab
+    <select aria-label="Age shown on calls" value={introAge} onChange={e=>changeIntroAge(e.target.value)}>
+     <option value="">Private</option>{Array.from({length:103},(_,i)=><option key={i}>{18+i}</option>)}
+    </select>
+   </label>
    {premium&&<button className="btn primary" onClick={close}>Done</button>}
    {!premium&&<p>Worldwide is free. Choose a country with Premium.</p>}
    <label className="geo-search"><Search size={18}/><input aria-label="Search countries" type="search" placeholder="Search countries" value={query} onChange={e=>filter(e.target.value)}/></label>

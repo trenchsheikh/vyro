@@ -1,3 +1,4 @@
+import {saveIntroAge} from './introAge'
 import {useState,useEffect} from 'react'
 import {ArrowRight,UserRound,Mail} from 'lucide-react'
 import {providers,supabase} from './config'
@@ -38,6 +39,7 @@ export default function Entry({mode,setMode,onGuest}){
     const {data:session,error}=await supabase.auth.signInAnonymously({options:{captchaToken:captcha||undefined,data:{display_name:name,adult:true}}})
     if(error)throw Error(error.status===429?'Too many attempts. Wait before trying again.':'Guest sign-in unavailable. Try again shortly.')
     const age=Number(data.get('age'))
+    saveIntroAge(session.user.id,data.has('shareAge')?age:'')
     const band=age<25?'18-24':age<35?'25-34':age<45?'35-44':age<55?'45-54':'55+'
     try{sessionStorage.setItem('veyro:band:'+session.user.id,band);window.dispatchEvent(new Event('veyro:band'))}catch{}
    }
@@ -46,10 +48,11 @@ export default function Entry({mode,setMode,onGuest}){
  }
  return <>
   <h2>{guest?'Your guest profile':'Welcome to Veyro'}</h2>
-  <p>{guest?'Choose a name others can see. Your age range helps match you. Your exact age stays private.':'18+ only. No account needed to chat.'}</p>
+  <p>{guest?'Choose a name others can see. Your age range helps match you. Your exact age is private unless you share it.':'18+ only. No account needed to chat.'}</p>
   {guest?<form onSubmit={submit} className="guest-form">
    <label>Display name<input name="name" placeholder="Your first name or nickname" autoComplete="nickname" required maxLength={40}/></label>
    <label>Age<input name="age" placeholder="18+" inputMode="numeric" maxLength={3} autoComplete="off" required/></label>
+   {supabase&&<label className="share-intro-age"><input type="checkbox" name="shareAge"/>Show my age to matches in this tab</label>}
    {supabase&&<Challenge key={attempt} onToken={token}/>}
    <button className="btn primary" disabled={busy||!!(supabase&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!captcha)}>{busy?'Joining…':'Continue as guest'} <ArrowRight size={18}/></button>
    <small>18+ only. Ages are self-reported. Follow the community rules.</small>

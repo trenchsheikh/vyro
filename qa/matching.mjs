@@ -257,12 +257,29 @@ try{
   await button(b,'Start video chat').click()
   await button(b,'Location').click()
   await button(b,'Allow country lookup').click()
+  await button(b,'Match with').click()
+  await b.getByLabel('Age shown on calls').selectOption('25')
+  await button(b,'Close location').click()
   await enable(b)
+  await a.emulateMedia({reducedMotion:'no-preference'})
   await joinQueue(a)
   await joinQueue(b)
   for(const page of [a,b]){
     await page.waitForFunction(()=>window.peers[0]?.connectionState==='connected')
     assert.deepEqual(await page.evaluate(()=>[peers[0].config.iceTransportPolicy,...peers[0].tracks.map(t=>t.kind).sort()]),['relay','audio','video'])
+  }
+  if(native){
+    await a.locator('.call-intro .plate-age').waitFor()
+    assert.equal(await a.locator('.call-intro .plate-age').textContent(),', 25')
+    await a.screenshot({path:'/tmp/join-intro.png'})
+    assert.equal(await b.locator('.call-intro .plate-age').count(),0)
+    await a.locator('.join-caption').waitFor({state:'hidden'})
+    for(const page of [a,b]){
+      const tile=await page.locator('.screen').first().boundingBox()
+      const label=await page.locator('.call-intro .peer-card').boundingBox()
+      assert.ok(label.x-tile.x<24 && tile.y+tile.height-label.y-label.height<24)
+    }
+    await a.emulateMedia({reducedMotion:'reduce'})
   }
   if(native)for(const page of [a,b])await page.waitForFunction(async()=>{
     const stats=await peers[0].getStats(), rows=[...stats.values()]

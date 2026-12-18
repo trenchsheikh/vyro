@@ -1,3 +1,4 @@
+import {readIntroAge,saveIntroAge} from './introAge'
 import {arcade} from './games'
 import {Games,GameButton} from './Games.jsx'
 import {PeerProfile} from './Social'
@@ -20,8 +21,20 @@ function Badge({code}){
  const url=flags['../node_modules/flag-icons/flags/4x3/'+code?.toLowerCase()+'.svg'];
  return url?<img className="nation" src={url} alt=""/>:<Earth size={20}/>;
 }
-function Person({info,self}){
- return <div className="person"><span className="country-orb"><Badge code={info.country}/></span><div><strong>{self?'You':info.display_name}</strong><small>{countryName(info.country)}{info.gender!=='Hidden'&&info.gender?' · '+info.gender:''}</small></div></div>
+function Nameplate({info,self=false}){
+ return <span className="nameplate">
+  <span className="country-orb"><Badge code={info.country}/></span>
+  <span className="plate-copy"><strong><bdi>{self?'You':info.display_name}</bdi>{info.introAge&&<span className="plate-age" title="Self-reported age">, {info.introAge}</span>}</strong>
+   <small>{countryName(info.country)}</small>
+  </span>
+ </span>
+}
+function Introduction({peer,matchId,playing}){
+ return <div className={'call-intro'+(playing?' revealing':'')}>
+  <div className="join-halo" aria-hidden="true"/>
+  <div className="join-caption"><i/>Joining with</div>
+  <PeerProfile matchId={matchId} peer={peer}><Nameplate info={peer}/></PeerProfile>
+ </div>
 }
 export default function Chat({profile,user,guest,openAuth,refresh,country,setCountry,pref,setPref,cup}){
  const p=profile?.profile
@@ -29,6 +42,11 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  const eligible=profile?.live_eligible===true&&!p?.suspended
  const paused=import.meta.env.RELAY_UNAVAILABLE || profile?.matching_enabled===false
  const [gender,setGender]=useState('Other')
+ const [introAge,setIntroAge]=useState(()=>readIntroAge(user?.id))
+ function changeIntroAge(value){
+  saveIntroAge(user?.id,value)
+  setIntroAge(value)
+ }
  const bandKey='veyro:band:'+user?.id
  const [band,changeBand]=useState(()=>{
   try{return sessionStorage.getItem(bandKey)||''}catch{return ''}
@@ -124,6 +142,8 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   if(!s.id){
    s.id=data.match_id
    s.games=cup?.hub||arcade(data.initiator)
+   s.introAge=introAge
+   s.onAge=value=>{if(!s.closed&&session.current===s)setPeer(prev=>prev?{...prev,introAge:value}:prev)}
    setPeer(data.peer)
    setStage('talk')
    s.receive=connect(s,media.current,data.initiator,
@@ -142,7 +162,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    append(data.messages)
   }
  }
- const me={display_name:p?.display_name||'Guest',country:country||'OTHER',gender};
+ const me={display_name:p?.display_name||'Guest',country:(cup?p?.country:country)||'OTHER',gender,introAge};
 
  useEffect(()=>{
   if(paused)finish('Live matching is paused. Check again later.')
@@ -344,20 +364,21 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {stage!=='talk'&&lastReport}
  {stage==='talk'&&!compact&&<button className="expand-call" aria-label={expanded?"Exit full screen":"Full screen"} onClick={expand}>{expanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>}
  <video ref={remote} muted={local} playsInline autoPlay onPlaying={e=>{if(e.currentTarget.srcObject)show(true)}}/>
- {!seen&&<MatchGlobe stage={stage}/>}
+ {stage==='talk'?<Introduction key={session.current?.id||session.current?.key} peer={peer} matchId={session.current?.id} playing={seen||blocked}/>:<MatchGlobe stage={stage}/>}
  {stage==='talk'&&<Overlays messages={messages} name={peer.display_name} compact={panel!=='history'}/>}
  {blocked&&<button className="btn primary" onClick={()=>play(session.current,remote.current.srcObject)}>Play call</button>}
  </div>
  <div className="screen mirror" ref={pip} {...move}>
  <video ref={self} playsInline muted autoPlay/>
  {(!ready||off)&&<div className="standby camera-rest"><img src="/camera-off.webp" alt="" draggable={false}/><strong>{ready?'Camera paused':'Camera off'}</strong></div>}
+ {stage==='talk'&&<Nameplate info={me} self/>}
  {!compact&&<div className="devices">{devices}{ready&&stage==='setup'&&<button aria-label="Stop preview" onClick={()=>{previouslyEnabled.current=false;release()}}><X/></button>}</div>}
  </div></div>
  <div className="desk">
  {cup&&stage==='setup'?<div className="search-strip" role="status">{error||'Returning to bracket…'}</div>:stage==='setup'?<div className="onboard">
  <div className="welcome"><h1>{guest||user?.is_anonymous?'Hi, '+(guest||p?.display_name||'guest')+'!':'Ready to talk?'} <span aria-hidden="true">👋</span></h1></div>
  <div className="fields">
- <Location country={country} setCountry={setCountry} pref={pref} setPref={setPref} premium={profile?.premium} band={band} setBand={setBand} age={age} setAge={setAge}/>
+ <Location introAge={introAge} changeIntroAge={changeIntroAge} country={country} setCountry={setCountry} pref={pref} setPref={setPref} premium={profile?.premium} band={band} setBand={setBand} age={age} setAge={setAge}/>
  <div role="group" aria-label="I am"><div className="fieldtitle">I am</div><div className="choice">{[['Boy',Mars],['Girl',Venus],['Other',UserRound]].map(([name,Icon])=><button key={name} aria-pressed={gender===name} onClick={()=>setGender(name)}><Icon size={18}/>{name}</button>)}</div></div>
  <button className="btn primary" disabled={busy||savingReport} onClick={start}>{!local&&previewGuest?(ready?'Stop preview':'Preview camera & mic'):!local&&!user?'Continue':!local&&!profile?'Check access':paused?'Check availability':!local&&!eligible?'View verification status':!ready&&(!previouslyEnabled.current||local)?'Enable camera & mic':local?invite?'Join preview':'Preview in two tabs':'Find a match'}<ArrowRight size={19}/></button>
  <small role="status">{error||(previewGuest?'Offline preview. Leave and rejoin to connect.':!local&&!user?null:local?invite?'Same-device preview · Audio muted to prevent echo.':'Two-tab demo · Same camera, audio muted.':paused?'Live matching is paused. Check again later.':!profile?'Checking access. Retry if needed.':null)}</small>
@@ -374,8 +395,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   <button className="hangup" aria-label="End" onClick={()=>finish()}><PhoneOff size={19}/></button>
   <GameButton hub={session.current.games}/>
   {safetyButtons}
- </div>:<div className="people"><PeerProfile key={session.current?.id} matchId={session.current?.id} peer={peer}><Person info={peer}/></PeerProfile><Person self info={me}/></div>}
- {compact&&!panel&&<div className="caller"><PeerProfile key={session.current?.id} matchId={session.current?.id} peer={peer}><Person info={peer}/></PeerProfile></div>}
+ </div>:null}
  {panel&&<div className="chat-body">
  <div className="chat-head"><strong>{panel==='history'?'Chat history':'Message'}</strong><button aria-label="Close chat" onClick={()=>panelTo('')}><X size={18}/></button></div>
  {(panel==='history')&&<>

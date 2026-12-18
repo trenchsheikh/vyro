@@ -1,3 +1,4 @@
+import {publicAge} from './introAge.js'
 const CALL_LIMIT_MS = 29 * 60 * 1000 // Allow margin before the 30-minute TURN credential expires.
 const CONNECTION_TIMEOUT_MS = 32000
 const GATHER_TIMEOUT_MS = 6000
@@ -119,8 +120,21 @@ export async function connect(s, stream, initiator, send, onTrack, fail, { supab
     pc.onconnectionstatechange = pc.oniceconnectionstatechange = stateChange
     if (s.games && pc.createDataChannel) {
       const channel = pc.createDataChannel('veyro-games', { negotiated: true, id: 8 })
-      channel.onopen = () => s.games.attach(text => channel.send(text))
-      channel.onmessage = e => s.games.receive(e.data)
+      let introduced = false
+      channel.onopen = () => {
+        if (inactive()) return
+        const age = publicAge(s.introAge)
+        if (age) channel.send('intro:' + age)
+        s.games.attach(text => channel.send(text))
+      }
+      channel.onmessage = ({data}) => {
+        if (inactive()) return
+        if (typeof data === 'string' && data.startsWith('intro:')) {
+          const age = data.length <= 9 && publicAge(data.slice(6))
+          if (age && !introduced) s.onAge?.(age)
+          introduced = true
+        } else s.games.receive(data)
+      }
       channel.onclose = channel.onerror = s.games.offline
     }
     if (initiator) await publish()

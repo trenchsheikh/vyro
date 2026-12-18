@@ -2,3 +2,4 @@ import React from 'react';import {createRoot} from 'react-dom/client';import App
 import './theme.css'
 import './games.css'
 import './tournaments.css'
+import './intro.css'
