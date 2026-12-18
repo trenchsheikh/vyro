@@ -1,3 +1,5 @@
+import {apply,replay} from '../src/rules.js'
+const cupTest=process.argv.includes('--cup')
 import {spawn} from 'node:child_process'
 // Offline app integration. Never points at a deployed site or a hosted database.
 // Run from the repo root with node qa/matching.mjs. See qa/README.md for scope.
@@ -153,6 +155,22 @@ async function participant(account,desktop){
       })
       return route.fulfill({json:data})
     }
+    if(social==='tournament'){
+      const {op,cid,arg}=request.postDataJSON()
+      const data=await db.transaction(async tx=>{
+        await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[account.id])
+        await tx.exec('set local role authenticated')
+        return (await tx.query('select public.tournament($1,$2,$3) as result',[op,cid,arg])).rows[0].result
+      })
+      return route.fulfill({json:data})
+    }
+    if(social==='cup-play'){
+      const {bid,revision,move}=request.postDataJSON()
+      const call=async patch=>(await db.query('select public.cup_move($1,$2,$3,$4) result',[bid,account.id,revision,patch])).rows[0].result
+      const {kind,seed,moves}=await call(null)
+      const next=apply(replay(kind,seed,moves),move)
+      return route.fulfill({json:await call({move,turn:next.turn,result:next.result})})
+    }
     const relay=url.pathname==='/api/turn'
     if(!relay&&url.pathname!=='/rest/v1/rpc/vyro')return route.continue()
     try{
@@ -195,6 +213,33 @@ try{
   const a=await participant(accounts[0],true)
   const b=await participant(accounts[1],false)
   assert.notEqual(a.context(),b.context())
+  if(cupTest){
+    await db.exec("insert into vyro_private.cups(kind,capacity) values('chess',2)")
+    for(const page of [a,b]){
+      await page.goto(origin+'/#tournaments')
+      await page.locator('.lobby-list').waitFor()
+      await page.screenshot({path:'/tmp/lobby'+(page===a?'A':'B')+'.png'})
+      await page.locator('.lobby-list article').filter({hasText:'/ 2 joined'}).getByRole('button').click()
+      if(page===a)await page.getByText(/1 \/ 2 joined/).waitFor()
+    }
+    for(const page of [a,b]){
+      await page.locator('.chess-clock').waitFor()
+      await page.screenshot({path:'/tmp/board'+(page===a?'A':'B')+'.png'})
+    }
+    const [white,black]=await a.getByText('Your turn').count()?[a,b]:[b,a]
+    for(const [page,from,to] of [[white,'f2','f3'],[black,'e7','e5'],[white,'g2','g4'],[black,'d8','h4']]){
+      await button(page,from).click()
+      await button(page,to).click()
+    }
+    await black.getByText('You won the tournament!').waitFor()
+    await white.getByText(/wins!/).waitFor()
+    await black.getByLabel('Public Solana wallet address').fill('So11111111111111111111111111111111111111112')
+    await button(black,'Review address').click()
+    await button(black,'Confirm address').click()
+    await black.getByText(/pending review/).waitFor()
+    assert.deepEqual(errors,[])
+    console.log('PASS: native tournament video, timed chess, checkmate, winner and claim')
+  }else{
   await a.evaluate(()=>window.denyCapture=true)
   await enable(a)
   await a.getByText(/Allow camera and microphone/i).waitFor()
@@ -388,6 +433,7 @@ try{
   await Promise.all([stopped(a),stopped(c)])
   assert.deepEqual(errors,[])
   console.log('PASS: three isolated contexts, PGlite, denial, retry, cancel, relay-only setup, SDP, chat, immediate rematch, Next, report, blocked rematch, Escape and camera cleanup. Simulated Auth and devices.',native?'Native WebRTC and local TURN.':'Simulated transport.')
+  }
 }catch(e){
   console.error('Errors:',errors,'Recent actions:',calls.slice(-10))
   throw e

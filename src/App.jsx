@@ -1,3 +1,4 @@
+import Tournaments from './Tournaments'
 import {Sun,Moon} from 'lucide-react'
 import {useTheme,toggleTheme} from './theme'
 import Entry from './Entry'
@@ -23,10 +24,10 @@ function Header({guest,user,profile,openAuth,signOut}){
  const [menu,setMenu]=useState(false);
  useEffect(()=>{const close=()=>setMenu(false);const key=e=>{if(e.key==='Escape')close()};window.addEventListener('hashchange',close);window.addEventListener('keydown',key);return()=>{window.removeEventListener('hashchange',close);window.removeEventListener('keydown',key)}},[]);
  return <header><div className="nav" onClick={e=>{if(!e.target.closest('.menu'))setMenu(false)}}><Logo/>
- <nav className={menu?'open':''}>{['Home','Discover','Premium','Safety',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</nav>
+ <nav className={menu?'open':''}>{['Home','Discover','Premium','Tournaments',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</nav>
  <div className="nav-actions"><button className="theme-switch" type="button" role="switch" aria-checked={light} aria-label="Light mode" title={light?"Switch to dark mode":"Switch to light mode"} onClick={toggleTheme}><Sun size={15}/><Moon size={15}/></button>{route()==='home'&&<XLink/>}{user&&<Notifications key={user.id}/>}{guest?<><span className="guest-name">{guest}</span><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button secondary onClick={signOut}>Leave</Button></>:user?<><button className="profile-link" aria-label="Profile" onClick={()=>go('profile')}><UserRound size={17}/><span>{profile?.profile?.display_name||'Profile'}</span></button><Button secondary onClick={signOut}>Log out</Button></>:<><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button onClick={()=>openAuth('guest')}>Guest</Button></>}<button className="icon-btn menu" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div></div></header>
 }
-function Footer(){return <footer><Logo/><div className="footer-links"><XLink/>{['Safety','Privacy','Terms','Premium'].map(x=><button key={x} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</div><span>© {new Date().getFullYear()} Veyro</span></footer>}
+function Footer(){return <footer><Logo/><div className="footer-links"><XLink/>{['Tournaments','Privacy','Terms','Premium'].map(x=><button key={x} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</div><span>© {new Date().getFullYear()} Veyro</span></footer>}
 const greetings=['Hey! 👋','Hola! ☀️','Bonjour! ✨','Ciao! 👋','Olá! 💜','مرحبا 👋'];
 const topics=['What’s one place in your city that tourists always miss?','Which song have you had on repeat this week?','What would you cook for someone visiting your country?','What’s the funniest thing that happened to you today?','What’s a word in your language you wish everyone knew?'];
 function Home(){
@@ -82,7 +83,7 @@ export default function App(){const [page,setPage]=useState(route),[auth,setAuth
  }
  function enterGuest(name){
   if(name)changeGuest(name)
-  setAuth(null);notify('');go('chat')
+  setAuth(null);notify('');if(page!=='tournaments')go('chat')
  }
  const identity=useRef(null),version=useRef(0)
  const [authError,notify]=useState('')
@@ -120,7 +121,8 @@ export default function App(){const [page,setPage]=useState(route),[auth,setAuth
    setUser(null)
   }catch{notify('Could not log out. Please reconnect and try again.')}
  }
+ const [playing,setPlaying]=useState(false)
  const [origin,setOrigin]=useState(''),[destination,setDestination]=useState('')
  useEffect(()=>{if(page!=='chat'){setOrigin('');setDestination('')}},[page])
  const props={user,guest:user?null:guest,profile,openAuth:mode=>{window.dispatchEvent(new Event('veyro:leave'));setAuth(mode)},refresh};
- return <div className={page==='chat'?'app room':'app'}><div className="aurora" aria-hidden="true"/><Header {...props} signOut={signOut}/><main>{authError&&<p role="alert" className="notice danger">{authError}</p>}{page==='chat'?<Chat country={origin} setCountry={setOrigin} pref={destination} setPref={setDestination} key={user?.id||(guest?"guest":"visitor")} {...props}/>:page==='profile'?<Profile key={user?.id||"guest"} {...props}/>:page==='premium'?<Premium {...props}/>:page==='discover'?<Discover/>:page==='safety'?<Safety/>:page==='privacy'||page==='terms'?<Legal page={page}/>:page==='admin'?(profile?.admin?<Authenticator key={user.id} admin><Admin profile={profile}/></Authenticator>:<Admin profile={profile}/>):<Home/>}</main>{page!=='chat'&&<Footer/>}{auth&&<AuthModal onGuest={enterGuest} mode={auth} setMode={setAuth} close={()=>setAuth(null)} after={()=>{if(page!=='chat')go('profile');}}/>}</div>}
+ return <div className={page==='chat'||(playing&&page==='tournaments')?'app room':'app'}><div className="aurora" aria-hidden="true"/><Header {...props} signOut={signOut}/><main>{authError&&<p role="alert" className="notice danger">{authError}</p>}{page==='chat'?<Chat country={origin} setCountry={setOrigin} pref={destination} setPref={setDestination} key={user?.id||(guest?"guest":"visitor")} {...props}/>:page==='tournaments'?<Tournaments {...props} key={user?.id||'spectator'} setPlaying={setPlaying}/>:page==='profile'?<Profile key={user?.id||"guest"} {...props}/>:page==='premium'?<Premium {...props}/>:page==='discover'?<Discover/>:page==='safety'?<Safety/>:page==='privacy'||page==='terms'?<Legal page={page}/>:page==='admin'?(profile?.admin?<Authenticator key={user.id} admin><Admin profile={profile}/></Authenticator>:<Admin profile={profile}/>):<Home/>}</main>{page!=='chat'&&!playing&&<Footer/>}{auth&&<AuthModal onGuest={enterGuest} mode={auth} setMode={setAuth} close={()=>setAuth(null)} after={()=>{if(page!=='chat'&&page!=='tournaments')go('profile');}}/>}</div>}

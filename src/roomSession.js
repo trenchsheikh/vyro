@@ -17,7 +17,7 @@ export function watchRoom(client, userId, notify) {
 }
 
 export function search(s, api, preference, update, finish) {
-  const session_id = crypto.randomUUID()
+  const session_id = s.cupSession || crypto.randomUUID()
   let inFlight = false, pending = false, lastPoll = 0, failures = 0
   let pollTimer, watchdog
   // Keep the previous call's cleanup independent of the new match on Next.
@@ -50,7 +50,7 @@ export function search(s, api, preference, update, finish) {
     pending = false
     if (!first) lastPoll = Date.now()
     try {
-      const data = first
+      const data = first && !s.cupSession
         ? await api('queue', { ...preference, session_id })
         : await api('poll', { after: s.after, session_id })
       if (s.closed) {

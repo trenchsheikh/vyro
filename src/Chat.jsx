@@ -21,9 +21,9 @@ function Badge({code}){
  return url?<img className="nation" src={url} alt=""/>:<Earth size={20}/>;
 }
 function Person({info,self}){
- return <div className="person"><Badge code={info.country}/><div><strong>{self?'You':info.display_name}</strong><small>{countryName(info.country)}{info.gender!=='Hidden'&&info.gender?' · '+info.gender:''}</small></div></div>
+ return <div className="person"><span className="country-orb"><Badge code={info.country}/></span><div><strong>{self?'You':info.display_name}</strong><small>{countryName(info.country)}{info.gender!=='Hidden'&&info.gender?' · '+info.gender:''}</small></div></div>
 }
-export default function Chat({profile,user,guest,openAuth,refresh,country,setCountry,pref,setPref}){
+export default function Chat({profile,user,guest,openAuth,refresh,country,setCountry,pref,setPref,cup}){
  const p=profile?.profile
  const previewGuest=guest&&!user
  const eligible=profile?.live_eligible===true&&!p?.suspended
@@ -123,12 +123,12 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   const fail=message=>{if(!s.closed)finish(message)}
   if(!s.id){
    s.id=data.match_id
-   s.games=arcade(data.initiator)
+   s.games=cup?.hub||arcade(data.initiator)
    setPeer(data.peer)
    setStage('talk')
    s.receive=connect(s,media.current,data.initiator,
     description=>api('signal',{match_id:s.id,description}),
-    stream=>play(s,stream),fail,{supabase,onConnected:()=>{s.connected=true}}
+    stream=>play(s,stream),fail,{supabase,onConnected:()=>{s.connected=true;cup?.connected()}}
    ).catch(()=>fail('Video connection failed. Check your network and retry.'))
   }
   // Keep heartbeats and disconnect notifications flowing while ICE gathers.
@@ -205,10 +205,24 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   }
  }
  function finish(note=''){
+  if(cup)cup.refresh()
   stop();release()
   setStage('setup');setReport(false);setPeer(null);setMessages([]);write('');warn(note);setBusy(false)
   if(invite&&location.hash.startsWith('#chat?'))history.replaceState(null,'','#chat')
  }
+ useEffect(()=>{
+  if(!cup)return
+  const s=session.current={after:0,realtime:online.current,cupSession:cup.game.session}
+  setStage('waiting')
+  const stream=media.current=cup.stream.clone()
+  for(const track of stream.getTracks()){
+    track.enabled=true
+    track.onended=()=>finish('Device disconnected.')
+  }
+  self.current.srcObject=stream
+  setReady(true)
+  search(s,api,{},data=>matched(s,data),finish)
+ },[])
  function preview(s){
   const token=invite||crypto.randomUUID();const ch=s.channel=new BroadcastChannel('veyro-'+token);
   // A preview is two windows of this origin on the same device.
@@ -289,7 +303,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  }
  function openSafety(action,id){
   if(!id)return
-  if(action==='block')finish()
+  if(action==='block'&&!cup)finish()
   setReportError('')
   setReport({action,id})
  }
@@ -340,7 +354,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {!compact&&<div className="devices">{devices}{ready&&stage==='setup'&&<button aria-label="Stop preview" onClick={()=>{previouslyEnabled.current=false;release()}}><X/></button>}</div>}
  </div></div>
  <div className="desk">
- {stage==='setup'?<div className="onboard">
+ {cup&&stage==='setup'?<div className="search-strip" role="status">{error||'Returning to bracket…'}</div>:stage==='setup'?<div className="onboard">
  <div className="welcome"><h1>{guest||user?.is_anonymous?'Hi, '+(guest||p?.display_name||'guest')+'!':'Ready to talk?'} <span aria-hidden="true">👋</span></h1></div>
  <div className="fields">
  <Location country={country} setCountry={setCountry} pref={pref} setPref={setPref} premium={profile?.premium} band={band} setBand={setBand} age={age} setAge={setAge}/>
@@ -351,7 +365,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  </div></div>:stage==='waiting'?<div className="search-strip">
   <div role="status" className="search-state">
    <span className="search-signal" aria-hidden="true"><Earth size={19}/></span>
-   <span>{local?'Waiting for the other tab':pref?'Searching in '+(regions.includes(pref)?pref:countryName(pref)):'Searching worldwide'}{age?' · '+age:''}<span className="search-dots" aria-hidden="true"><i/><i/><i/></span></span>
+   <span>{cup?'Connecting to your opponent…':local?'Waiting for the other tab':pref?'Searching in '+(regions.includes(pref)?pref:countryName(pref)):'Searching worldwide'}{age?' · '+age:''}<span className="search-dots" aria-hidden="true"><i/><i/><i/></span></span>
   </div>
   <button className="cancel-search" onClick={()=>finish()}><X size={15}/>Cancel</button>
  </div>:
@@ -378,12 +392,12 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <button aria-label="Chat history" aria-pressed={panel==='history'} onClick={()=>panelTo(panel==='history'?'':'history')}><History/></button>
  {devices}
  <Reactions send={send} busy={busy}/>
- {!local&&<button className="skip" aria-label="Next" onClick={start}>Next <SkipForward size={16}/></button>}
+ {!local&&!cup&&<button className="skip" aria-label="Next" onClick={start}>Next <SkipForward size={16}/></button>}
  </div>:<div className="chattools">
  <GameButton hub={session.current.games}/>
  <button aria-label="Open chat" aria-expanded={!!panel} onClick={()=>panelTo(panel?'':'history')}><MessageCircle size={18}/>Messages</button>
  <Reactions send={send} busy={busy}/>
- {local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>}
+ {local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&!cup&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>}
  </div>}
  </div>
  {fx.dialog}

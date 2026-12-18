@@ -1,3 +1,4 @@
+import {Carved} from './Carved'
 import React,{useEffect,useState,useSyncExternalStore} from 'react'
 import {Gamepad2,Minus,ChessKnight,ChessKing,ChessQueen,ChessPawn,ChessBishop,ChessRook,
   Grid3X3,Layers,Grip,ChevronRight,X,Circle,Check} from 'lucide-react'
@@ -37,7 +38,7 @@ function Chessboard({game,seat,play}){
      disabled={game.result!==null||game.turn!==seat||!!promote}
      className={[(pos+Math.floor(pos/8))%2?'dark':'',active?'lit':'',moves.some(m=>m.to===square)?'target':''].join(' ')}
      onClick={()=>click(square,piece)}>
-     {Piece&&<Piece className={piece.color} strokeWidth={1.65}/>}
+     {Piece&&<Carved piece={piece}/>}
      {i%8===0&&<small>{square[1]}</small>}{i>=56&&<small className="file">{square[0]}</small>}
    </button>
  })}
@@ -73,8 +74,14 @@ function Tiles({game,seat,play}){
  </div>
 }
 
+function Countdown({ends}){
+ const [now,set]=useState(Date.now)
+ useEffect(()=>{const t=setInterval(()=>set(Date.now()),250);return()=>clearInterval(t)},[])
+ const left=Math.max(0,Math.ceil((ends-now)/1000))
+ return <span className="chess-clock">{Math.floor(left/60)}:{String(left%60).padStart(2,'0')}</span>
+}
 export function Games({hub,name}){
- const {open,ready,pending,game,note,seat}=useSyncExternalStore(hub.subscribe,hub.get)
+ const {open,ready,pending,game,note,seat,cup,ends}=useSyncExternalStore(hub.subscribe,hub.get)
  const {act}=hub
  if(!open)return null
  const kind=game?.kind||pending?.kind
@@ -87,10 +94,10 @@ export function Games({hub,name}){
    kind==='chess'?(seat?'Black':'White')+(game?.chess.inCheck()?' · Check':''):
    kind==='three'?(seat?'O':'X'):(seat?'Mint':'Coral')
  return <section className="arcade" role="region" aria-label="Two-player games">
-   <div className="game-title"><Icon size={21}/>{titles[kind]||'Games'}
+   <div className="game-title"><Icon size={21}/>{titles[kind]||(cup?'Tournament':'Games')}{ends&&<Countdown ends={ends}/>}
      <button aria-label="Minimise games" onClick={hub.toggle}><Minus size={18}/></button>
    </div>
-   {pending?<div className="invitation" role="status">
+   {cup&&!game?<div className="invitation" role="status">Waiting for both video connections…</div>:pending?<div className="invitation" role="status">
      <span className={'art '+kind}><Icon/></span>
      <strong>{pending.mine?'Waiting for '+name+'…':name+' invited you to play '+titles[kind]}</strong>
      <div><button onClick={()=>act('end')}>{pending.mine?'Cancel invite':'Decline'}</button>
@@ -98,8 +105,8 @@ export function Games({hub,name}){
    </div>:game?<div className="match-board">
      <div className="game-status" role="status"><b>{status}</b><span>{role}</span></div>
      <Board key={game.id} game={game} seat={seat} play={value=>act('move',value)}/>
-     <div className="game-actions"><button onClick={()=>act('end')}>{done?'Close game':'Leave game'}</button>
-     {done&&<button className="yes" onClick={()=>act('invite',kind)}>Play again</button>}</div>
+     {cup?<small className="game-foot">{note||"Knockout · End call to forfeit"}</small>:<div className="game-actions"><button onClick={()=>act('end')}>{done?'Close game':'Leave game'}</button>
+     {done&&<button className="yes" onClick={()=>act('invite',kind)}>Play again</button>}</div>}
    </div>:<>
      <div className="game-sub" role="status">{note||(!ready?'Connecting games…':'Invite '+name+' to play')}</div>
      <div className="game-list">{Object.entries(titles).map(([key,title])=>{

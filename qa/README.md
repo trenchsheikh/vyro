@@ -45,3 +45,29 @@ The test starts a loopback-only relay with temporary credentials, uses desktop
 and phone-sized Chromium contexts and checks a declined invitation, all four
 games, chat alongside chess and call teardown. The older node-turn fixture
 can time out when Chromium refreshes its channel binding during longer calls.
+
+## Tournament checks
+
+Run `node qa/cups.mjs` for the disposable ten-player database suite. Run
+`COTURN="$(command -v turnserver)" node qa/matching.mjs --relay --cup` for the
+desktop/mobile video final with synthetic devices, local auth fixtures, PGlite
+and a local adapter for the move validator. It plays a legal checkmate and checks
+winner-only claim submission. Neither test creates production accounts or funds.
+
+The cup-play Edge Function checks the bearer token against Auth before using
+a server-only RPC. Deploy the shared src/rules.js alongside the function with
+the chess.js import map. The hosted function handles its own authentication.
+A successful browser move cannot set a winner or turn directly. Legal moves
+do not rule out collusion, account farming or use of outside chess engines.
+
+## Funding and review
+
+No payments or cash wagers run in this release. Play credits have no cash value.
+Only after confirming an external contribution, an operator can record it in
+a private SQL session via vyro_private.fund_cup(lobby_uuid, usd_cents, receipt_id).
+The receipt must be unique. The funded amount freezes when a bracket starts.
+This records a receipt, it does not transfer money.
+
+Keep claims private. Review the champion, game records and eligibility before
+any manual payout. Wallet format checks do not establish wallet ownership.
+The 24-hour target is conditional on review. No funds are automatically sent.
