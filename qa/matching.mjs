@@ -205,6 +205,26 @@ try{
     await button(sender,'Send').click()
     await recipient.getByText(body,{exact:true}).waitFor()
   }
+  // Next ends the first call. The other guest must choose to search again.
+  await button(a,'Next').click()
+  await stopped(b)
+  await button(a,'Cancel').waitFor()
+  await enable(b)
+  await joinQueue(b)
+  for(const page of [a,b]){
+    await page.waitForFunction(()=>peers[1]?.connectionState==='connected')
+    assert.equal(await page.evaluate(()=>peers[0].connectionState),'closed')
+    assert.equal(await page.getByText('Hello from New York',{exact:true}).count(),0)
+    if(native)await page.waitForFunction(async()=>{
+      const stats=[...(await peers[1].getStats()).values()]
+      return stats.some(r=>r.type==='inbound-rtp'&&r.kind==='video'&&r.framesDecoded>2)&&
+        stats.some(r=>r.type==='inbound-rtp'&&r.kind==='audio'&&r.packetsReceived>2)
+    })
+  }
+  const grants=calls.filter(c=>c.action==='relay')
+  assert.equal(grants.length,4)
+  assert.notEqual(grants[0].match,grants[2].match)
+  assert.equal(grants[2].match,grants[3].match)
   // Third participant joins the queue, then Next must preserve capture and swap
   // conversations. A delayed leave from the previous session must be harmless.
   const c=await participant(accounts[2],true)
@@ -214,9 +234,9 @@ try{
   await button(a,'Next').click()
   await stopped(b)
   await button(b,'Report last chat').waitFor()
-  await a.waitForFunction(()=>peers[1]?.connectionState==='connected')
+  await a.waitForFunction(()=>peers[2]?.connectionState==='connected')
   await c.waitForFunction(()=>peers[0]?.connectionState==='connected')
-  assert.equal(await a.evaluate(()=>peers[0].connectionState),'closed')
+  assert.equal(await a.evaluate(()=>peers[1].connectionState),'closed')
   assert.equal(await a.evaluate(()=>tracks.length),4)
   assert.equal(await a.getByText('Hello from New York',{exact:true}).count(),0)
   await button(c,'Report').click()
@@ -229,7 +249,7 @@ try{
   assert.equal((await db.query("select * from vyro_private.reports where reason='Harassment'")).rows.length,1)
   assert.equal((await db.query('select * from vyro_private.blocks')).rows.length,1)
   assert.equal((await db.query('select * from vyro_private.matches where ended_at is null')).rows.length,0)
-  // Advance past the recent-pair exclusion so only the block prevents a rematch.
+  // A block still prevents pairing after time passes.
   await db.exec("update vyro_private.matches set created_at=now()-interval '10 minutes', ended_at=now()-interval '9 minutes'")
   await Promise.all([enable(a),enable(c)])
   await Promise.all([joinQueue(a),joinQueue(c)])
@@ -238,11 +258,11 @@ try{
     response.url().endsWith('/rest/v1/rpc/vyro')&&response.request().postDataJSON().action==='poll'
   )))
   assert.equal((await db.query('select * from vyro_private.queue')).rows.length,2)
-  assert.equal((await db.query('select * from vyro_private.matches')).rows.length,2)
+  assert.equal((await db.query('select * from vyro_private.matches')).rows.length,3)
   await Promise.all([a.keyboard.press('Escape'),c.keyboard.press('Escape')])
   await Promise.all([stopped(a),stopped(c)])
   assert.deepEqual(errors,[])
-  console.log('PASS: three isolated contexts, PGlite, denial, retry, cancel, relay-only setup, SDP, chat, Next, report, blocked rematch, Escape and camera cleanup. Simulated Auth and devices.',native?'Native WebRTC and local TURN.':'Simulated transport.')
+  console.log('PASS: three isolated contexts, PGlite, denial, retry, cancel, relay-only setup, SDP, chat, immediate rematch, Next, report, blocked rematch, Escape and camera cleanup. Simulated Auth and devices.',native?'Native WebRTC and local TURN.':'Simulated transport.')
 }catch(e){
   console.error('Errors:',errors,'Recent actions:',calls.slice(-10))
   throw e
