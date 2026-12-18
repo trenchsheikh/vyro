@@ -221,3 +221,10 @@ html:has(.room),body:has(.room){overflow:hidden;overscroll-behavior:none}
 }
 .app:not(.room):not(:has(.scene)) .aurora{display:none}
 .app:is(.room,:has(.scene)) .nav{background-color:#11092966}
+
+/* Keep touch fields large enough to avoid Safari focus zoom, including in landscape. */
+@media (max-width:760px), (any-pointer:coarse) {
+ .app :is(input:not([type=checkbox],[type=radio]),textarea,select,[contenteditable=true]) {
+  font-size:max(16px,1rem);
+ }
+}
