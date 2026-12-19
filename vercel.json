@@ -1,27 +1,132 @@
 {
-  "redirects": [{
-    "source": "/",
-    "has": [{"type":"host","value":"vyro-lyart.vercel.app"}],
-    "destination": "https://veyrochat.com/",
-    "permanent": true
-  }],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "vyro-lyart.vercel.app"
+        }
+      ],
+      "destination": "https://veyrochat.com/",
+      "permanent": true
+    },
+    {
+      "source": "/blog.html",
+      "destination": "/blog",
+      "permanent": true
+    },
+    {
+      "source": "/blog/omegle-alternative.html",
+      "destination": "/blog/omegle-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/blog/azar-alternative.html",
+      "destination": "/blog/azar-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/blog/umingle-vs-veyro.html",
+      "destination": "/blog/umingle-vs-veyro",
+      "permanent": true
+    },
+    {
+      "source": "/blog/games-to-play-on-video-chat.html",
+      "destination": "/blog/games-to-play-on-video-chat",
+      "permanent": true
+    },
+    {
+      "source": "/blog/video-chat-without-signing-up.html",
+      "destination": "/blog/video-chat-without-signing-up",
+      "permanent": true
+    },
+    {
+      "source": "/blog/video-chat-conversation-starters.html",
+      "destination": "/blog/video-chat-conversation-starters",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    {"source":"/privacypolicy","destination":"/privacypolicy.html"},
-    {"source":"/termsofservice","destination":"/termsofservice.html"}
+    {
+      "source": "/privacypolicy",
+      "destination": "/privacypolicy.html"
+    },
+    {
+      "source": "/termsofservice",
+      "destination": "/termsofservice.html"
+    },
+    {
+      "source": "/blog",
+      "destination": "/blog.html"
+    },
+    {
+      "source": "/blog/omegle-alternative",
+      "destination": "/blog/omegle-alternative.html"
+    },
+    {
+      "source": "/blog/azar-alternative",
+      "destination": "/blog/azar-alternative.html"
+    },
+    {
+      "source": "/blog/umingle-vs-veyro",
+      "destination": "/blog/umingle-vs-veyro.html"
+    },
+    {
+      "source": "/blog/games-to-play-on-video-chat",
+      "destination": "/blog/games-to-play-on-video-chat.html"
+    },
+    {
+      "source": "/blog/video-chat-without-signing-up",
+      "destination": "/blog/video-chat-without-signing-up.html"
+    },
+    {
+      "source": "/blog/video-chat-conversation-starters",
+      "destination": "/blog/video-chat-conversation-starters.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        {"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"},
-        {"key":"Permissions-Policy","value":"camera=(self), microphone=(self), geolocation=(), display-capture=(), payment=()"},
-        {"key":"X-Content-Type-Options","value":"nosniff"},
-        {"key":"X-Frame-Options","value":"DENY"},
-        {"key":"Referrer-Policy","value":"no-referrer"},
-        {"key":"Cross-Origin-Opener-Policy","value":"same-origin"},
-        {"key":"Strict-Transport-Security","value":"max-age=31536000"}
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self), geolocation=(), display-capture=(), payment=()"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        }
       ]
     },
-    {"source":"/api/(.*)","headers":[{"key":"Cache-Control","value":"no-store, private"}]}
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, private"
+        }
+      ]
+    }
   ]
 }

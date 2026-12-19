@@ -31,7 +31,7 @@ export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
   finally{wait(false);setToken('');retry(n=>n+1)}
  }
  return <div className="overlay" onClick={()=>!busy&&close()}><div role="dialog" aria-modal="true" aria-label={title||'Join Veyro'} className="modal" onClick={e=>e.stopPropagation()}>
- <button className="close icon-btn" disabled={busy} onClick={close} aria-label="Close"><X/></button><Logo/>
+ <button className="close icon-btn" disabled={busy} onClick={close} aria-label="Close"><X size={18} strokeWidth={1.8} aria-hidden="true"/></button><Logo/>
  {!title?<Entry mode={mode} setMode={setMode} onGuest={onGuest}/>:<>
  <h2>{title}</h2>
  {link&&<p>Verify your email, then set a password. Your guest profile stays with you.</p>}

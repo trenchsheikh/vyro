@@ -5,3 +5,5 @@ import './theme.css'
 import './games.css'
 import './tournaments.css'
 import './intro.css'
+
+import './finish.css'

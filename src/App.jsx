@@ -1,7 +1,7 @@
 import Tournaments from './Tournaments'
 import {Sun,Moon} from 'lucide-react'
 import {useTheme,toggleTheme} from './theme'
-import Entry from './Entry'
+import {questions} from '../seo/questions.mjs'
 import {finishOAuth} from './identity'
 import {Authenticator} from './Access'
 import {useEffect,useRef,useState} from 'react';
@@ -15,7 +15,7 @@ const go=page=>{location.hash=page;window.scrollTo({top:0,behavior:'instant'});}
 import {Notifications} from './Social'
 import './stage.css'
 function XLink(){
- return <a className="x-social" href="https://x.com/veyrochat" target="_blank" rel="noopener noreferrer" aria-label="Veyro on X"><svg viewBox="0 0 24 24" width="17" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.65 8.74L23.35 22h-7.04l-5.52-7.21L4.47 22H1.36l7.98-9.12L.7 2h7.22l5 6.61zm-1.1 18h1.94L6.87 3.88H4.8z"/></svg></a>
+ return <a className="x-social" href="https://x.com/veyrochat" target="_blank" rel="noopener noreferrer" aria-label="Veyro on X"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M18.9 2H22l-7.65 8.74L23.35 22h-7.04l-5.52-7.21L4.47 22H1.36l7.98-9.12L.7 2h7.22l5 6.61zM4.84 4l12.45 16h1.92L6.9 4z"/></svg></a>
 }
 const Logo=()=> <button className="logo" onClick={()=>go('home')} aria-label="Veyro home"><img src="/veyro.webp" alt=""/><span>Veyro</span></button>;
 const Button=({children,secondary=false,className='',...props})=><button className={`btn ${secondary?'secondary':'primary'} ${className}`} {...props}>{children}</button>;
@@ -27,7 +27,7 @@ function Header({photo,guest,user,profile,openAuth,signOut}){
  <nav className={menu?'open':''}>{['Home','Discover','Premium','Tournaments',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</nav>
  <div className="nav-actions"><button className="theme-switch" type="button" role="switch" aria-checked={light} aria-label="Light mode" title={light?"Switch to dark mode":"Switch to light mode"} onClick={toggleTheme}><Sun size={15}/><Moon size={15}/></button>{route()==='home'&&<XLink/>}{user&&<Notifications key={user.id}/>}{guest?<><span className="guest-name">{guest}</span><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button secondary onClick={signOut}>Leave</Button></>:user?<><button className="profile-link" aria-label="Profile" onClick={()=>go('profile')}>{photo?<img className="mini-photo" src={photo} alt=""/>:<UserRound size={17}/>}<span>{profile?.profile?.display_name||'Profile'}</span></button><Button secondary onClick={signOut}>Log out</Button></>:<><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button onClick={()=>openAuth('guest')}>Guest</Button></>}<button className="icon-btn menu" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div></div></header>
 }
-function Footer(){return <footer><Logo/><div className="footer-links"><XLink/>{['Tournaments','Privacy','Terms','Premium'].map(x=>x==='Privacy'||x==='Terms'?<a key={x} style={{color:'inherit',textDecoration:'none'}} href={x==='Privacy'?'/privacypolicy':'/termsofservice'}>{x==='Privacy'?'Privacy Policy':'Terms of Service'}</a>:<button key={x} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</div><span>© {new Date().getFullYear()} Veyro</span></footer>}
+function Footer(){return <footer><Logo/><div className="footer-links"><XLink/><a className="journal-link" href="/blog">Blog</a>{['Tournaments','Privacy','Terms','Premium'].map(x=>x==='Privacy'||x==='Terms'?<a key={x} style={{color:'inherit',textDecoration:'none'}} href={x==='Privacy'?'/privacypolicy':'/termsofservice'}>{x==='Privacy'?'Privacy Policy':'Terms of Service'}</a>:<button key={x} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</div><span>© {new Date().getFullYear()} Veyro</span></footer>}
 const greetings=['Hey! 👋','Hola! ☀️','Bonjour! ✨','Ciao! 👋','Olá! 💜','مرحبا 👋'];
 const topics=['What’s one place in your city that tourists always miss?','Which song have you had on repeat this week?','What would you cook for someone visiting your country?','What’s the funniest thing that happened to you today?','What’s a word in your language you wish everyone knew?'];
 function Home(){
@@ -42,12 +42,13 @@ function Home(){
  </div>
  <button className="greeting" aria-label="Show another greeting" title="Try another greeting" onClick={()=>say((hello+1)%greetings.length)}><span aria-live="polite" key={hello}>{greetings[hello]}</span></button></div>
  <div className="intro"><h1>Meet people<br/><em>worldwide.</em></h1>
- <p>One-to-one video chat. A new face with every hello.</p>
+ <p>Free one-to-one video chat with strangers. Join as a guest or play a game together.</p>
  <div className="start"><Button onClick={()=>go('chat')}><Video fill="currentColor" size={21}/>Start video chat</Button><Button secondary onClick={()=>go('premium')}><Diamond size={20}/>Premium</Button></div>
  <button className="rules" onClick={()=>go('safety')}><ShieldCheck size={17}/>18+ only <i/> Community guidelines <ChevronRight size={14}/></button></div>
  <button className="down" aria-label="Scroll to conversation starters" onClick={()=>document.getElementById('starters').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><ChevronDown/></button></section>
  <section id="starters"><div><h2>Need an opener?</h2><button className="shuffle" onClick={()=>choose((topic+1)%topics.length)}><Shuffle size={18}/>Another question</button></div>
- <blockquote aria-live="polite"><span key={topic}>“{topics[topic]}”</span></blockquote></section></>
+ <blockquote aria-live="polite"><span key={topic}>“{topics[topic]}”</span></blockquote></section>
+ <section className="answers"><h2>Video chat questions</h2>{questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}<a href="/blog">Explore the Veyro blog ↗</a></section></>
 }
 import {AccountDialog,IdentityCard,Security,usePicture} from './Account'
 function Profile({profile,user,refresh,openAuth,photo,setPhoto,signOut}){const p=profile?.profile;const [name,setName]=useState(p?.display_name||''),[country,setCountry]=useState(p?.country||'OTHER'),[language,setLanguage]=useState(p?.language||'English'),[interests,setInterests]=useState(p?.interests||''),[adult,setAdult]=useState(!!p?.age_confirmed_at),[msg,setMsg]=useState(''),[appeal,setAppeal]=useState(''),[busy,setBusy]=useState(false);useEffect(()=>{if(p){setName(p.display_name);setCountry(p.country);setLanguage(p.language);setInterests(p.interests);setAdult(true);}},[p?.user_id,p?.updated_at]);

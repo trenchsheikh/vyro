@@ -1,0 +1,18 @@
+.app .modal button.close.icon-btn{display:grid;place-items:center;padding:0;margin:0;width:40px;height:40px;top:12px;right:12px;line-height:1;border:0;border-radius:50%;background:transparent;color:inherit;box-shadow:none;opacity:.8;transition:background .15s,opacity .15s}
+.app .modal button.close.icon-btn:hover{background:color-mix(in srgb,currentColor 9%,transparent);opacity:1}
+.modal .close.icon-btn svg,.x-social svg{display:block;flex:none;transform:none}
+.app .modal .close.icon-btn svg{width:18px;height:18px}
+.app .modal .close:focus-visible,.answers summary:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+.app .footer-links{align-items:center;row-gap:10px}
+.app .footer-links a:not(.x-social){color:var(--muted)!important;text-decoration:none;font-size:.88rem;white-space:nowrap;padding:7px 0}
+.app .footer-links a:not(.x-social):hover{color:var(--light)!important}
+.answers{width:min(85%,1220px);margin:36px auto 52px;padding:32px 0 0}
+.answers h2{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em;margin:0 0 22px}
+.answers details{border-bottom:1px solid var(--border)}
+.answers summary{cursor:pointer;display:flex;justify-content:space-between;gap:15px;align-items:center;font-size:17px;line-height:1.35;font-weight:600;padding:18px 0;list-style:none}
+.answers summary::-webkit-details-marker{display:none}
+.answers summary:after{content:'+';color:var(--light);font-weight:400;font-size:22px}
+.answers details[open] summary:after{content:'−'}
+.answers p{max-width:740px;margin:0 0 20px;line-height:1.6;color:var(--muted)}
+.answers>a{display:inline-block;margin-top:24px;color:var(--light);font-weight:600;text-decoration:none}
+@media(max-width:640px){.answers{margin:12px auto 32px}.answers summary{font-size:16px}.app .footer-links{gap:8px 15px;flex-wrap:wrap}}
