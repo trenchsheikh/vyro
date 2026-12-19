@@ -1,0 +1,39 @@
+body:has(.welcome-sheet[open]){overflow:hidden}
+dialog.welcome-sheet{box-sizing:border-box;color:inherit;margin:auto;width:min(508px,calc(100% - 24px));padding:clamp(18px,4vw,30px);max-height:92dvh;overscroll-behavior:contain;background:radial-gradient(ellipse at 95% 0,#9d72ff26,transparent 55%),var(--panel);box-shadow:0 26px 90px #08042350,inset 0 1px 0 #ffffff29}
+.welcome-sheet::backdrop{background:#080619ad;backdrop-filter:blur(14px)}
+.setup-top,.setup-actions,.step-meter,.topic-picker>div{display:flex;align-items:center;gap:10px}
+.setup-top>span{font-weight:800;font-size:19px;letter-spacing:-.06em}
+.setup-top button,.use-avatar{color:var(--accent);font-size:14px;font-weight:600}
+.setup-top button{margin-left:auto}
+.step-meter{margin:16px 0 22px;gap:5px}
+.step-meter i{flex:1;background:#9981db30;height:4px;border-radius:6px}
+.step-meter i:first-child,.step-meter .done{background:linear-gradient(115deg,#b292ff,#7948f6)}
+.welcome-sheet #setup-title{font-size:clamp(24px,6vw,32px);line-height:1.13;margin:0;letter-spacing:-.045em;outline:none}
+.welcome-sheet>p{font-size:14px;line-height:1.45;color:var(--muted);margin:8px 0 22px}
+.welcome-sheet .username-field{display:grid;gap:7px;font-weight:600}
+.welcome-sheet .username-field input{width:100%;margin:0}
+.welcome-sheet .identity-card{margin:20px 0 6px;padding:0;border:none}
+.welcome-sheet .identity-card h2{font-size:16px}
+.welcome-sheet .member-photo{width:68px;height:68px}
+.welcome-sheet .photo-actions{margin:3px 0 0}
+.welcome-sheet .photo-actions button{font-size:13px}
+.welcome-sheet .use-avatar{margin-left:84px;padding:4px 0}
+.welcome-sheet .check{display:flex;align-items:center;gap:9px;font-size:14px}
+.welcome-sheet .check input{width:18px;height:18px;min-height:0;accent-color:#8454ed;margin:0}
+.welcome-sheet form{margin-top:20px}
+.setup-actions .primary{flex:1}
+.setup-actions button:disabled,.use-avatar:disabled{cursor:default;opacity:.48}
+.topic-picker{margin:0;padding:0;border:none;min-width:0}
+.topic-picker legend{width:100%;padding:0;margin-bottom:12px;font-size:14px;font-weight:600}
+.topic-picker legend span{float:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.topic-picker>div{flex-wrap:wrap;gap:7px}
+.topic-picker button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:7px 12px;border-radius:99px;background:var(--frost);border:1px solid var(--rim);font-size:14px;font-weight:550;color:inherit}
+.topic-picker button:hover:enabled{border-color:var(--accent)}
+.topic-picker button[aria-pressed=true]{color:#fff;background:linear-gradient(120deg,#8653ed,#6432cb);border-color:#c2a6fd}
+.topic-picker button:disabled:not([aria-pressed=true]){opacity:.46;cursor:default}
+.member .delete-account{margin:18px 0 0;border-top:1px solid var(--border);padding:0 4px}
+.member .delete-account summary{font-size:14px;font-weight:650;cursor:pointer;color:#ef6580}
+.member .delete-account form{display:grid;gap:12px;font-size:14px;margin-top:14px}
+.member .delete-account input{display:block;width:100%;margin-top:10px;font-size:16px}
+.member .delete-account button{color:white;background:#af2144;margin:0}
+@media(max-width:520px){.topic-picker button{font-size:13px;padding:7px 10px}.welcome-sheet .setup-actions{position:sticky;bottom:0;background:var(--panel);border-radius:15px}.setup-actions .btn{padding:13px}}

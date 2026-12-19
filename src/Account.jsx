@@ -120,12 +120,12 @@ export function usePicture(id){
  const [record,set]=useState({})
  useEffect(()=>{
   let current=true
-  if(id)rpc('veyro_account',{op:'photo'}).then(photo=>{if(current)set({id,photo})}).catch(()=>{})
+  if(id)rpc('veyro_account',{op:'photo'}).then(photo=>{if(current)set(old=>old.id===id?old:{id,photo})}).catch(()=>{})
   return ()=>{current=false}
  },[id])
  return [id&&record.id===id?record.photo:null,photo=>set({id,photo})]
 }
-export function IdentityCard({displayName,p,user,openAuth,photo,setPhoto}){
+export function IdentityCard({displayName,p,user,openAuth,photo,setPhoto,draft=false}){
  const file=useRef(),[busy,wait]=useState(false),[msg,tell]=useState('')
  const [image,crop]=useState(null)
  useEffect(()=>()=>image?.close(),[image])
@@ -138,7 +138,7 @@ export function IdentityCard({displayName,p,user,openAuth,photo,setPhoto}){
  async function change(value){
   wait(true);tell('')
   try{
-   await rpc('veyro_account',{op:'set_photo',value})
+   if(!draft)await rpc('veyro_account',{op:'set_photo',value})
    setPhoto(value);crop(null)
   }catch(e){tell(e.message)}finally{wait(false)}
  }
@@ -147,28 +147,33 @@ export function IdentityCard({displayName,p,user,openAuth,photo,setPhoto}){
  <button className="member-photo" disabled={busy||p?.suspended} onClick={()=>file.current.click()} aria-label="Upload profile photo">
  {photo?<img src={photo} alt=""/>:displayName?.[0]?.toUpperCase()||<UserRound/>}<i><Camera size={16}/></i></button>
  <input hidden type="file" ref={file} accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files[0];if(f)choose(f);e.target.value=''}}/>
- <div><h2>{displayName||'Your profile'}</h2>
+ <div><h2>{draft?'Profile picture':displayName||'Your profile'}</h2>
  <div className="photo-actions"><button disabled={busy||p?.suspended} onClick={()=>file.current.click()}>{busy?'Saving…':photo?'Change photo':'Add photo'}</button>{photo&&<button disabled={busy} onClick={()=>change(null)}>Remove</button>}</div>
  </div></div>
  {image&&<CropPhoto {...{image,msg,busy}} close={()=>{crop(null);tell('')}} save={change}/>}
  {!image&&msg&&<p role="alert">{msg}</p>}
- {user.is_anonymous&&<button className="btn primary" onClick={()=>openAuth('upgrade')}>Save your profile</button>}
+ {!draft&&user.is_anonymous&&<button className="btn primary" onClick={()=>openAuth('upgrade')}>Save your profile</button>}
 
  </div>
 }
-export function Security({signOut,openAuth}){
+export function DeleteAccount({signOut}){
  const [msg,tell]=useState(''),[busy,wait]=useState(false)
  async function remove(e){
   e.preventDefault();wait(true)
   try{await rpc('veyro_account',{op:'delete',value:new FormData(e.currentTarget).get('confirm')});await signOut()}
   catch(e){tell(e.message);wait(false)}
  }
+ return <div className="security delete-account">
+ <details><summary>Delete account</summary><form onSubmit={remove}>
+ <label>This permanently deletes your login, profile and photo. This cannot be undone. Type DELETE to confirm.<input name="confirm" required pattern="DELETE" autoComplete="off"/></label>
+ <button disabled={busy} className="btn secondary">Permanently delete account</button>
+ {msg&&<p role="alert">{msg} {msg.includes('manual review')&&<a href="mailto:support@veyrochat.com">Contact support</a>}</p>}</form></details></div>
+}
+
+export function Security({signOut,openAuth}){
  return <div className="panel security">
  <h2>Account</h2>
  <button className="btn secondary" onClick={()=>openAuth('reset')}>Set or change password</button>
  <button className="btn secondary" onClick={signOut}>Sign out</button>
- <details><summary>Delete account</summary><form onSubmit={remove}>
- <label>This permanently deletes your login, profile and photo. Type DELETE to confirm.<input name="confirm" required pattern="DELETE" autoComplete="off"/></label>
- <button disabled={busy} className="btn secondary">Permanently delete account</button>
- {msg&&<p role="alert">{msg}</p>}</form></details></div>
+ </div>
 }
