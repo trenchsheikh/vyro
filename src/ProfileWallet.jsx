@@ -1,0 +1,78 @@
+import {useEffect,useRef,useState} from 'react'
+import {Wallet,Check,X} from 'lucide-react'
+import {supabase} from './config'
+
+async function request(body){
+ const {data,error}=await supabase.functions.invoke('profile-wallet',{body})
+ if(error||!data||data.error)throw Error('Wallet verification unavailable. Please try again.')
+ return data
+}
+
+export function ProfileWallet({user}){
+ const [state,set]=useState({loading:true})
+ useEffect(()=>{
+   if(user.is_anonymous)return
+   let current=true
+   request({op:'read'}).then(data=>{if(current)set(data)}).catch(()=>{if(current)set({error:true})})
+   return ()=>{current=false}
+ },[user.id])
+ if(user.is_anonymous)return null
+ async function unlink(){
+   set({...state,busy:true})
+   try{await request({op:'unlink'});set({})}catch{set({...state,error:true})}
+ }
+ return <div>
+  <label>Wallet address<input readOnly value={state.address||''} placeholder={state.loading?'Loading…':state.error?'Wallet unavailable':'Not connected'} style={{fontSize:13}}/></label>
+  {state.address&&<button type="button" style={{color:'var(--accent)',padding:'8px 0'}} disabled={state.busy} onClick={unlink}>{state.busy?'Unlinking…':'Unlink wallet'}</button>}
+  {state.error&&state.address&&<small role="alert">Couldn’t unlink. Please try again.</small>}
+ </div>
+}
+
+export function WalletDialog({user,openAuth,close,game,size,prize}){
+ const ref=useRef(null)
+ const [asset,choose]=useState('USDC'),[busy,set]=useState(''),[notice,show]=useState(null)
+ useEffect(()=>{const el=ref.current;el.showModal();return()=>el.close()},[])
+ async function connect(){
+   if(busy)return
+   show(null)
+   if(!user||user.is_anonymous){close();openAuth('login');return}
+   const provider=window.phantom?.solana
+   if(!provider?.isPhantom)return show(['Phantom unavailable','Open Veyro in the Phantom mobile browser or install the extension.'])
+   try{
+     set('Connecting…')
+     const {publicKey}=await provider.connect()
+     const address=publicKey.toBase58()
+     set('Verifying wallet…')
+     const {message}=await request({op:'challenge',address})
+     const prefix=['veyrochat.com','Link this Solana wallet to my Veyro profile.','This does not authorise payments.','Account: '+user.id,'Wallet: '+address,'Challenge: '].join('\n')
+     if(!message.startsWith(prefix)||! /^[a-f0-9-]{36}$/.test(message.slice(prefix.length)))throw Error()
+     const {signature}=await provider.signMessage(new TextEncoder().encode(message),'utf8')
+     if(provider.publicKey?.toBase58()!==address)throw Error()
+     const saved=await request({op:'verify',address,signature:Array.from(signature,n=>n.toString(16).padStart(2,'0')).join('')})
+     if(saved.address!==address)throw Error()
+     set('Checking balance…')
+     const res=await fetch('/api/entry-balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address,asset}),signal:AbortSignal.timeout(10000)})
+     if(!res.ok)throw Error()
+     const data=await res.json()
+     if(typeof data.enough!=='boolean')throw Error()
+     show(data.enough?['Wallet linked','Balance confirmed. Paid matches aren’t live yet. No seat reserved or payment taken.']:
+      ['Insufficient balance','You need '+data.required+' '+asset+' on Solana, plus network fees. No payment taken.'])
+   }catch(e){
+     show(e?.code===4001?['Request cancelled','No payment taken.']:['Couldn’t complete wallet check','Please try again. No funds were moved.'])
+   }finally{set('')}
+ }
+ return <dialog className="cup-rules" aria-labelledby="wallet-heading" ref={ref} onCancel={e=>busy?e.preventDefault():close()}>
+  <div style={{textAlign:'center'}}>
+   <button className="close-rules" disabled={!!busy} onClick={close} aria-label="Close wallet"><X size={18}/></button>
+   <Wallet size={30} style={{color:'var(--accent)',marginBottom:12}}/>
+   <h2 id="wallet-heading">Connect wallet</h2>
+   <p>{game} · {size} players · ${prize} prize</p>
+   <div role="group" aria-label="Solana entry currency" style={{display:'flex',gap:10,margin:'12px 0'}}>
+    {['USDC','SOL'].map(a=><button className="soft" style={{flex:1,justifyContent:'center',borderColor:asset===a?'var(--accent)':'var(--rim)'}} key={a} aria-pressed={asset===a} disabled={!!busy} onClick={()=>{choose(a);show(null)}}>{asset===a&&<Check size={16}/>}{a}</button>)}
+   </div>
+   <p style={{fontSize:14,marginBottom:18}}>Sign a message to save your wallet to your profile and check your $10 entry balance. Paid matches are coming soon.</p>
+   {notice&&<div role="alert" style={{background:'var(--frost)',padding:14,borderRadius:15,marginBottom:16}}><strong>{notice[0]}</strong><p>{notice[1]}</p></div>}
+   <button className="btn primary" disabled={!!busy} onClick={connect}>{busy||(!user||user.is_anonymous?'Sign in to connect':'Connect Phantom')}</button>
+  </div>
+ </dialog>
+}
