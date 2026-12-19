@@ -1,3 +1,4 @@
+import {Activity,useLedger} from './Payments'
 import {track} from './usage'
 import {Wallet} from 'lucide-react'
 import {WalletDialog} from './ProfileWallet'
@@ -80,7 +81,7 @@ function WagerDetails({size,connect}){
  </section>
 }
 
-function Hall({user,openAuth,list,join,busy,failed,wager,setWager}){
+function Hall({ledger,reload,user,openAuth,list,join,busy,failed,wager,setWager}){
  const [selected,selectGame]=useState(null)
  const [kind,pick]=useState(''),[size,setSize]=useState(10)
  const [agreed,agree]=useState(accepted)
@@ -89,6 +90,7 @@ function Hall({user,openAuth,list,join,busy,failed,wager,setWager}){
  const rooms=(list?.rooms||[]).filter(r=>!r.practice&&(!kind||kind===r.kind))
    .sort((a,b)=>b.count-a.count||Object.keys(titles).indexOf(a.kind)-Object.keys(titles).indexOf(b.kind)||a.size-b.size)
  function enter(room,resume=false){
+   if(!resume&&ledger.items.some(x=>x.flow==='entry'&&(x.state==='signed'||x.status==='entered'&&!x.finished)))return
    if(!agreed)return show({room,resume})
    join(room,resume)
  }
@@ -98,7 +100,8 @@ function Hall({user,openAuth,list,join,busy,failed,wager,setWager}){
    if(rules.room)join(rules.room,rules.resume)
  }
  return <>
-  {selected&&<WalletDialog user={user} openAuth={openAuth} close={()=>selectGame(null)} game={selected} size={size} prize={splitPool(size).prize}/>}
+  <Activity info={ledger} reload={reload} busy={busy} dialog={!!selected} resume={join}/>
+  {selected&&<WalletDialog ledger={ledger} reload={reload} kind={Object.keys(titles).find(k=>titles[k]===selected)} user={user} openAuth={openAuth} close={()=>selectGame(null)} game={selected} size={size} prize={splitPool(size).prize}/>}
   {rules&&<Rules dismiss={()=>show(false)} accept={acknowledge} joining={!!rules.room}/>}
   <div className="hall-heading">
     <div><h1>Tournaments</h1><p>Single elimination <span>·</span> 3-minute video matches</p></div>
@@ -118,7 +121,7 @@ function Hall({user,openAuth,list,join,busy,failed,wager,setWager}){
         <div className="size-picker" role="group" aria-label="Players per tournament">
           {sizes.map(n=><button key={n} className="soft" aria-pressed={n===size} onClick={()=>setSize(n)}>{n}{size===n&&<Check size={16}/>}</button>)}
         </div>
-        <p style={{margin:0}}>Paid matches coming soon · Join to link your wallet.</p>
+        <p style={{margin:0}}>{ledger.enabled?(ledger.net==='devnet'?'Devnet · Test tokens only':'$10 per entry · SOL or USDC'):'Paid matches coming soon · Join to link your wallet.'}</p>
        </div>
        <div className="lobby-list">
         {Object.entries(titles).filter(([key])=>!kind||kind===key).map(([key,title])=><article key={key} className="room-row">
@@ -219,6 +222,8 @@ export default function Tournaments({setPlaying,...props}){
    window.addEventListener('beforeunload',warnOnExit)
    return ()=>window.removeEventListener('beforeunload',warnOnExit)
  },[data?.id,data?.finished,data?.out])
+ const [ledger,reload]=useLedger(props.user,!!data)
+ const paid=ledger.items.find(item=>item.flow==='entry'&&item.lobby===data?.id&&item.status==='entered')
  const media=useRef(null),id=useRef(null),version=useRef(0),alive=useRef(true)
  function release(){stop(media.current);media.current=null}
  async function refresh(op='watch',arg=null){
@@ -287,9 +292,9 @@ export default function Tournaments({setPlaying,...props}){
        <div className="seats" aria-hidden="true">{Array.from({length:data.size},(_,i)=><i key={i} className={i<data.count?'taken':''}/>)}</div>
      </div>:!data.finished&&!data.out&&<p className="cup-next">Stay here. Your next video call starts automatically when the round ends.</p>}
      <button className="soft" disabled={busy} onClick={leave}><ChevronLeft size={16}/>{data.out||data.finished?'All lobbies':data.stage?'Forfeit tournament':'Leave lobby'}</button>
-     {data.won&&<div className="cup-result"><Claim data={data} update={update}/></div>}
+     {data.won&&<div className="cup-result">{paid?<p>Your prize is pending fair-play review. Payment goes to your original wallet. Target payout within 24 hours. Check Payment activity for updates.</p>:<Claim data={data} update={update}/>}</div>}
    </div>
    <Bracket data={data}/>
-   </>:<Hall user={props.user} openAuth={props.openAuth} {...{wager,setWager}} list={list} join={join} busy={busy} failed={!!error}/>}
+   </>:<Hall ledger={ledger} reload={reload} user={props.user} openAuth={props.openAuth} {...{wager,setWager}} list={list} join={join} busy={busy} failed={!!error}/>}
  </section>
 }
