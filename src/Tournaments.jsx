@@ -54,12 +54,69 @@ function Rankings({leaders}){
  </section>
 }
 
-function Hall({list,join,busy,failed}){
- const [credits,setCredits]=useState(false),[kind,pick]=useState('')
+function WalletPreview({wallet,setWallet}){
+ const [pending,setPending]=useState(false),[message,setMessage]=useState('')
+ async function connect(){
+   const provider=window.phantom?.solana
+   if(!provider?.isPhantom)return setMessage('Open Veyro in Phantom’s browser or install the Phantom extension. You can also play the demo without a wallet.')
+   setPending(true);setMessage('')
+   try{
+     const result=await provider.connect()
+     setWallet(result.publicKey.toBase58())
+   }catch{setMessage('Wallet connection cancelled or unavailable.')}
+   finally{setPending(false)}
+ }
+ return <div style={{overflowWrap:'anywhere'}}>
+   {wallet?<><p>Preview address · {wallet.slice(0,5)}…{wallet.slice(-5)}</p><button className="soft" onClick={()=>setWallet('')}>Clear address</button></>:
+    <button className="soft" disabled={pending} onClick={connect}>{pending?'Connecting…':'Connect Phantom'}</button>}
+   <p role="status">{message||'Optional · Public address only. No payment or signature requested.'}</p>
+ </div>
+}
+
+function WagerDetails({wallet,setWallet}){
+ return <>
+  <section className="arena-panel hall-status">
+   <h2><ShieldCheck size={20}/>Solana · Preview</h2>
+   <dl>{[['Entry per player','$10'],['10 entries','$100'],['Winner’s vault','$50'],['Veyro fee (50%)','$50']].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+   <p style={{marginTop:18}}>Planned payments in USDC or SOL on Solana. Once all 10 seats fill, each player would approve payment in their wallet.</p>
+   <p><strong style={{color:'var(--accent)'}}>$VERO</strong> · Coming soon</p>
+  </section>
+  <section className="arena-panel">
+   <h2>Wallet preview</h2>
+   <WalletPreview {...{wallet,setWallet}}/>
+  </section>
+ </>
+}
+
+function WinnerPreview({wallet}){
+ const modal=useRef(null)
+ const [address,write]=useState(wallet),[done,finish]=useState(false)
+ useEffect(()=>{const el=modal.current;el.showModal();return()=>el.close()},[])
+ return <>
+   <p role="status">You won 50 demo points. No cash prize.</p>
+   <button className="soft" onClick={()=>modal.current.showModal()}>Preview payout</button>
+   <dialog ref={modal} className="cup-rules" aria-labelledby="win-title">
+    <div>
+     <button className="close-rules" aria-label="Close preview" onClick={()=>modal.current.close()}><X size={18}/></button>
+     <h2 id="win-title">You won the demo!</h2>
+     <p>In a paid tournament, the winner would receive $50 with a target payout within 24 hours of confirmation, subject to review.</p>
+     {done?<p role="status">Preview complete. No address saved or payment sent.</p>:
+      <form className="claim" style={{marginTop:16}} onSubmit={e=>{e.preventDefault();write('');finish(true)}}>
+       <label>Public Solana address · Demo only<input required autoComplete="off" pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" placeholder="Public address only" value={address} onChange={e=>write(e.target.value.trim())}/></label>
+       <p>Never enter a recovery phrase or private key. This preview stays on your device.</p>
+       <button className="btn primary">Simulate confirmation</button>
+      </form>}
+    </div>
+   </dialog>
+ </>
+}
+
+function Hall({list,join,busy,failed,wallet,setWallet,wager,setWager}){
+ const [kind,pick]=useState('')
  const [agreed,agree]=useState(accepted)
  const [rules,show]=useState(()=>!agreed)
  const active=list?.mine?.find(r=>!r.finished)
- const rooms=(list?.rooms||[]).filter(r=>r.practice===credits&&(!kind||kind===r.kind))
+ const rooms=(list?.rooms||[]).filter(r=>r.practice===wager&&(!wager||r.size===10)&&(!kind||kind===r.kind))
    .sort((a,b)=>b.count-a.count||Object.keys(titles).indexOf(a.kind)-Object.keys(titles).indexOf(b.kind)||a.size-b.size)
  function enter(room,resume=false){
    if(!agreed)return show({room,resume})
@@ -81,34 +138,34 @@ function Hall({list,join,busy,failed}){
   <div className="hall-layout">
     <section className="arena-panel rooms-panel">
      <div className="lobby-bar">
-      <div role="group" aria-label="Entry type">{['Free entry','Play credits'].map((text,i)=><button key={text} aria-pressed={credits===!!i} onClick={()=>setCredits(!!i)}>{text}</button>)}</div>
+      <div role="group" aria-label="Entry type">{['Free entry','Wager entry'].map((text,i)=><button key={text} aria-pressed={wager===!!i} onClick={()=>setWager(!!i)}>{text}</button>)}</div>
       <label><select aria-label="Filter by game" value={kind} onChange={e=>pick(e.target.value)}><option value="">All games</option>{Object.entries(titles).map(([key,t])=><option key={key} value={key}>{t}</option>)}</select><ChevronDown size={15}/></label>
      </div>
-     {credits&&<p className="credit-info">Entry costs 10 play credits. The winner gets half the pot. Credits have no cash value.</p>}
+     {wager&&<p className="credit-info"><strong>Demo only · No real money</strong><br/>$10 entry · $50 winner · $50 platform fee. 18+ · Camera and mic required. Joining uses 10 demo points. You have {list?.balance??'—'}.</p>}
      <div className="lobby-list">
        <div className="room-row lobby-key" aria-hidden="true"><span>Game</span><span>Players</span><span>Prize</span><span/></div>
        {!rooms.length&&<p className="list-status" role="status">{list?'No open lobbies for this game.':failed?'Lobbies unavailable. Retrying…':'Loading open lobbies…'}</p>}
        {rooms.map(r=><article key={r.id} className="room-row">
-         <div className="game-cell"><GameMark kind={r.kind}/><div><h3>{titles[r.kind]}</h3><small>{r.size} players · {r.practice?'10 credits':'Free entry'}</small></div></div>
+         <div className="game-cell"><GameMark kind={r.kind}/><div><h3>{titles[r.kind]}</h3><small>{r.size} players · {r.practice?'$10 demo':'Free entry'}</small></div></div>
          <div className="seat-cell"><span>{r.count} / {r.size}<span className="sr-joined"> joined</span></span><progress max={r.size} value={r.count} aria-label="Seats filled"/></div>
-         <span className="pool-cell">{r.practice||r.cents?prize(r):'No prize'}</span>
-         <button className="join-row" aria-label={'Join '+titles[r.kind]+' · '+r.size+' players'} disabled={!!active||busy} onClick={()=>enter(r)}>Join</button>
+         <span className="pool-cell">{r.practice?'$50 demo':r.cents?prize(r):'No prize'}</span>
+         <button className="join-row" aria-label={(r.practice?'Join demo ':'Join ')+titles[r.kind]+' · '+r.size+' players'} disabled={!!active||busy} onClick={()=>enter(r)}>{r.practice?'Demo':'Join'}</button>
        </article>)}
      </div>
     </section>
-    <aside>
+    <aside>{wager?<WagerDetails {...{wallet,setWallet}}/>:<>
       <section className="arena-panel hall-status"><h2><i/>Live lobbies</h2>
-       <dl>{[['Open',rooms.length],['Players waiting',rooms.reduce((n,r)=>n+r.count,0)],['Your play credits',list?.balance]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{list?value:'—'}</dd></div>)}</dl>
+       <dl>{[['Open',rooms.length],['Players waiting',rooms.reduce((n,r)=>n+r.count,0)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{list?value:'—'}</dd></div>)}</dl>
       </section>
       {list&&<Rankings leaders={list.leaders}/>}
       <p className="join-note">18+ only. Camera and microphone required. Matches start automatically when all seats are filled.</p>
-    </aside>
+    </>}</aside>
   </div>
  </>
 }
 
 const tournament=(op,cid=null,arg=null)=>rpc('tournament',{op,cid,arg})
-const prize=r=>r.practice?r.size*5+' credits':r.cents?'$'+(r.cents/100).toFixed(2):'Unfunded'
+const prize=r=>r.practice?r.size*5+' demo points':r.cents?'$'+(r.cents/100).toFixed(2):'Unfunded'
 const stop=stream=>stream?.getTracks().forEach(track=>track.stop())
 function Bracket({data}){
  const [elapsed,set]=useState(0)
@@ -135,9 +192,9 @@ function Bracket({data}){
    })}</div></section>
  })}</div>
 }
-function Claim({data,update}){
+function Claim({data,update,wallet}){
  const [address,write]=useState(''),[confirm,verify]=useState(false),[busy,set]=useState(false),[error,warn]=useState('')
- if(data.practice)return <p>{prize(data)} added to your play balance.</p>
+ if(data.practice)return <WinnerPreview wallet={wallet}/>
  if(data.claim)return <p>Prize request · {data.claim}</p>
  async function submit(e){
    e.preventDefault()
@@ -167,6 +224,7 @@ function Round({data,stream,refresh,setPlaying,...props}){
    cup={{hub,game:data.game,stream,refresh,connected:()=>{connected.current=true;refresh('ready',data.game.id)}}}/>
 }
 export default function Tournaments({setPlaying,...props}){
+ const [wallet,setWallet]=useState(''),[wager,setWager]=useState(false)
  const [list,setList]=useState(null),[data,update]=useState(null),[error,warn]=useState(''),[busy,setBusy]=useState(false)
  const media=useRef(null),id=useRef(null),version=useRef(0),alive=useRef(true)
  function release(){stop(media.current);media.current=null}
@@ -235,9 +293,9 @@ export default function Tournaments({setPlaying,...props}){
        <div className="seats" aria-hidden="true">{Array.from({length:data.size},(_,i)=><i key={i} className={i<data.count?'taken':''}/>)}</div>
      </div>:!data.finished&&!data.out&&<p className="cup-next">Stay here. Your next video call starts automatically when the round ends.</p>}
      <button className="soft" disabled={busy} onClick={leave}><ChevronLeft size={16}/>{data.out||data.finished?'All lobbies':data.stage?'Forfeit tournament':'Leave lobby'}</button>
-     {data.won&&<div className="cup-result"><Claim data={data} update={update}/></div>}
+     {data.won&&<div className="cup-result"><Claim wallet={wallet} data={data} update={update}/></div>}
    </div>
    <Bracket data={data}/>
-   </>:<Hall list={list} join={join} busy={busy} failed={!!error}/>}
+   </>:<Hall {...{wallet,setWallet,wager,setWager}} list={list} join={join} busy={busy} failed={!!error}/>}
  </section>
 }
