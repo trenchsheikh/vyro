@@ -41,7 +41,7 @@ function Rules({dismiss,accept,joining}){
     <li><Video/><div><b>Live video · 18+ only</b>Joining enables your camera and microphone. Your display name appears in the bracket and on the leaderboard if you win.</div></li>
     <li><GitFork/><div><b>Single elimination</b>Play starts when the lobby fills. Seats are shuffled and some players may skip the opening round. Win to advance.</div></li>
     <li><Timer/><div><b>Three minutes per match</b>The clock starts when both players connect. On a draw or timeout, less time spent on turns wins. An exact tie goes to the first seat.</div></li>
-    <li><ShieldCheck/><div><b>Play fair</b>No outside help, cheating or harassment. Leaving a match forfeits it. You have 45 seconds to connect.</div></li>
+    <li><ShieldCheck/><div><b>Play fair</b>No outside help, cheating or harassment. Leaving a match forfeits it. Keep this tab open and use a stable connection. You have 45 seconds to connect.</div></li>
    </ul>
    <button className="btn primary" onClick={accept}>{joining?'Accept and continue':'OK, got it'}</button>
   </div>
@@ -212,6 +212,12 @@ function Round({data,stream,refresh,setPlaying,...props}){
 export default function Tournaments({setPlaying,...props}){
  const [wager,setWager]=useState(false)
  const [list,setList]=useState(null),[data,update]=useState(null),[error,warn]=useState(''),[busy,setBusy]=useState(false)
+ useEffect(()=>{
+   if(!data?.id||data.finished||data.out)return
+   function warnOnExit(event){event.preventDefault();event.returnValue=true}
+   window.addEventListener('beforeunload',warnOnExit)
+   return ()=>window.removeEventListener('beforeunload',warnOnExit)
+ },[data?.id,data?.finished,data?.out])
  const media=useRef(null),id=useRef(null),version=useRef(0),alive=useRef(true)
  function release(){stop(media.current);media.current=null}
  async function refresh(op='watch',arg=null){
