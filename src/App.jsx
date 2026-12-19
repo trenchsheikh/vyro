@@ -1,5 +1,5 @@
 import Tournaments from './Tournaments'
-import {Sun,Moon} from 'lucide-react'
+import {Sun,Moon,LogOut} from 'lucide-react'
 import {useTheme,toggleTheme} from './theme'
 import {questions} from '../seo/questions.mjs'
 import {finishOAuth} from './identity'
@@ -23,9 +23,19 @@ function Header({photo,guest,user,profile,openAuth,signOut}){
  const light=useTheme()==="light"
  const [menu,setMenu]=useState(false);
  useEffect(()=>{const close=()=>setMenu(false);const key=e=>{if(e.key==='Escape')close()};window.addEventListener('hashchange',close);window.addEventListener('keydown',key);return()=>{window.removeEventListener('hashchange',close);window.removeEventListener('keydown',key)}},[]);
- return <header><div className="nav" onClick={e=>{if(!e.target.closest('.menu'))setMenu(false)}}><Logo/>
- <nav className={menu?'open':''}>{['Home','Discover','Premium','Tournaments',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</nav>
- <div className="nav-actions"><button className="theme-switch" type="button" role="switch" aria-checked={light} aria-label="Light mode" title={light?"Switch to dark mode":"Switch to light mode"} onClick={toggleTheme}><Sun size={15}/><Moon size={15}/></button>{route()==='home'&&<XLink/>}{user&&<Notifications key={user.id}/>}{guest?<><span className="guest-name">{guest}</span><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button secondary onClick={signOut}>Leave</Button></>:user?<><button className="profile-link" aria-label="Profile" onClick={()=>go('profile')}>{photo?<img className="mini-photo" src={photo} alt=""/>:<UserRound size={17}/>}<span>{profile?.profile?.display_name||'Profile'}</span></button><Button secondary onClick={signOut}>Log out</Button></>:<><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button onClick={()=>openAuth('guest')}>Guest</Button></>}<button className="icon-btn menu" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div></div></header>
+ const bar=useRef(null)
+ useEffect(()=>{
+  if(!menu)return
+  const outside=e=>{if(!bar.current?.contains(e.target))setMenu(false)}
+  document.addEventListener('pointerdown',outside)
+  return ()=>document.removeEventListener('pointerdown',outside)
+ },[menu])
+ return <header><div ref={bar} className={user?'nav signed':'nav'} onClick={e=>{if(!e.target.closest('.menu'))setMenu(false)}}><Logo/>
+ <nav className={menu?'open':''}>{['Home','Discover','Premium','Tournaments',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}{user&&<div className="account-options">
+  <button onClick={()=>go('profile')}><UserRound size={17}/> Profile</button>
+  <button onClick={signOut}><LogOut size={17}/> Log out</button>
+ </div>}</nav>
+ <div className="nav-actions"><button className="theme-switch" type="button" role="switch" aria-checked={light} aria-label="Light mode" title={light?"Switch to dark mode":"Switch to light mode"} onClick={toggleTheme}><Sun size={15}/><Moon size={15}/></button>{route()==='home'&&<XLink/>}{user&&<Notifications key={user.id}/>}{guest?<><span className="guest-name">{guest}</span><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button secondary onClick={signOut}>Leave</Button></>:user?<><button className="profile-link" aria-label="Profile" onClick={()=>go('profile')}>{photo?<img className="mini-photo" src={photo} alt=""/>:<UserRound size={17}/>}<span>{profile?.profile?.display_name||'Profile'}</span></button></>:<><button className="login" onClick={()=>openAuth('login')}>Sign in</button><Button onClick={()=>openAuth('guest')}>Guest</Button></>}<button className="icon-btn menu" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div></div></header>
 }
 function Footer(){return <footer><Logo/><div className="footer-links"><XLink/><a href="/about">About Veyro</a><a className="journal-link" href="/blog">Blog</a>{['Tournaments','Privacy','Terms','Premium'].map(x=>x==='Privacy'||x==='Terms'?<a key={x} style={{color:'inherit',textDecoration:'none'}} href={x==='Privacy'?'/privacypolicy':'/termsofservice'}>{x==='Privacy'?'Privacy Policy':'Terms of Service'}</a>:<button key={x} onClick={()=>go(x.toLowerCase())}>{x}</button>)}</div><span>© {new Date().getFullYear()} Veyro</span></footer>}
 const greetings=['Hey! 👋','Hola! ☀️','Bonjour! ✨','Ciao! 👋','Olá! 💜','مرحبا 👋'];
@@ -51,11 +61,78 @@ function Home(){
  <section className="answers"><h2>Video chat questions</h2>{questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}<div className="guide-links"><a href="/blog/meet-new-people-online">Meet new people online</a><a href="/blog/random-video-chat-sites">Compare chat sites</a><a href="/blog/twostrangers-alternative">TwoStrangers vs Veyro</a></div><a href="/blog">Explore the Veyro blog ↗</a></section></>
 }
 import {AccountDialog,IdentityCard,Security,usePicture} from './Account'
-function Profile({profile,user,refresh,openAuth,photo,setPhoto,signOut}){const p=profile?.profile;const [name,setName]=useState(p?.display_name||''),[country,setCountry]=useState(p?.country||'OTHER'),[language,setLanguage]=useState(p?.language||'English'),[interests,setInterests]=useState(p?.interests||''),[adult,setAdult]=useState(!!p?.age_confirmed_at),[msg,setMsg]=useState(''),[appeal,setAppeal]=useState(''),[busy,setBusy]=useState(false);useEffect(()=>{if(p){setName(p.display_name);setCountry(p.country);setLanguage(p.language);setInterests(p.interests);setAdult(true);}},[p?.user_id,p?.updated_at]);
- async function save(e){e.preventDefault();setBusy(true);setMsg('');try{await api('save_profile',{display_name:name,country,language,interests,adult});await refresh();setMsg('Profile saved.');}catch(e){setMsg(e.message);}finally{setBusy(false);}}
- if(user&&!profile)return <Empty icon={UserRound} title="Loading your profile" text="If your details don’t appear, check your connection." action={refresh} label="Retry"/>
- if(!user)return <Empty icon={UserRound} title="Your profile" text="Sign in to manage your account and preferences." action={()=>openAuth('login')} label="Log in"/>;
- return <section className="page member"><h1>My profile</h1><div className="member-grid"><aside><IdentityCard {...{user,p,photo,setPhoto,openAuth}}/></aside><div><div className="panel"><h2>About me</h2>{p?.suspended?<><div className="notice danger">Your account is suspended. You may submit an appeal.</div><label>Appeal<textarea value={appeal} onChange={e=>setAppeal(e.target.value)} maxLength={1000}/></label><Button onClick={async()=>{try{await api('appeal',{details:appeal});setMsg('Appeal submitted.');setAppeal('')}catch(e){setMsg(e.message)}}}>Submit appeal</Button></>:<form onSubmit={save}><label>Display name<input required minLength={2} maxLength={40} value={name} onChange={e=>setName(e.target.value)}/></label><label>Country<select value={country} onChange={e=>setCountry(e.target.value)}>{countries.map(c=><option key={c[0]} value={c[0]}>{c[3]} {c[1]}</option>)}</select></label><label>Language<input required maxLength={50} value={language} onChange={e=>setLanguage(e.target.value)}/></label><label>Interests (optional)<input placeholder="Travel, music, gaming…" maxLength={160} value={interests} onChange={e=>setInterests(e.target.value)}/></label><label className="check"><input type="checkbox" checked={adult} required onChange={e=>setAdult(e.target.checked)}/> I confirm that I am 18 or older.</label><Button disabled={busy}>{busy?'Saving…':'Save profile'}</Button></form>}{msg&&<div className="notice" role="status">{msg}</div>}<div className="notice"><Shield size={18}/> {user.is_anonymous&&p?.guest_declared?'Age self-declared. You must be at least 18.':p?.age_verified_at?'Age verified.':'Adult verification is required before live matching. Beta access is enabled by the Veyro team after verification.'}</div>{(import.meta.env.RELAY_UNAVAILABLE||profile?.matching_enabled===false)&&<p className="notice">Live matching is paused.</p>}<Button secondary onClick={()=>go('chat')}>Go to chat <ArrowRight size={16}/></Button></div>{!profile?.admin&&!user.is_anonymous&&<Authenticator/>}{!user.is_anonymous&&<Security {...{signOut,openAuth}}/>}</div></div></section>}
+function ConfirmAge({refresh,signOut}){
+ const [busy,setBusy]=useState(false),[error,setError]=useState('')
+ async function confirm(){
+  setBusy(true);setError('')
+  try{
+   await api('save_profile',{adult:true,display_name:'Veyro user',country:'OTHER',language:'English',interests:''})
+   if(!(await refresh())?.profile)throw Error('We couldn’t load your profile. Please retry.')
+  }catch(e){setError(e.message)}finally{setBusy(false)}
+ }
+ return <section className="page member">
+  <div className="profile-sheet">
+   <h1>Welcome to Veyro</h1>
+   <p>One last step before you join.</p>
+   <label className="check"><input type="checkbox" checked={busy} disabled={busy} onChange={confirm}/> I confirm that I am 18 or older.</label>
+   {busy&&<p role="status">Saving…</p>}
+   {error&&<p role="alert">{error}</p>}
+   <button className="btn secondary" style={{marginTop:20}} onClick={signOut}>Leave</button>
+  </div>
+ </section>
+}
+
+function Profile({profile,user,refresh,openAuth,photo,setPhoto,signOut}){
+ if(!user)return <Empty icon={UserRound} title="Your profile" text="Sign in to manage your account and preferences." action={()=>openAuth('login')} label="Log in"/>
+ if(!profile)return <Empty icon={UserRound} title="Loading your profile" text="If your details don’t appear, check your connection." action={refresh} label="Retry"/>
+ return <Editor {...{profile,user,refresh,openAuth,photo,setPhoto,signOut}}/>
+}
+
+function Editor({profile,user,refresh,openAuth,photo,setPhoto,signOut}){
+ const p=profile.profile
+ const [settings,showSettings]=useState(false)
+ const [name,setName]=useState(p?.display_name||'')
+ const [country,setCountry]=useState(p?.country||'OTHER')
+ const [language,setLanguage]=useState(p?.language||'English')
+ const [interests,setInterests]=useState(p?.interests||'')
+ const [msg,setMsg]=useState(''),[appeal,setAppeal]=useState(''),[busy,setBusy]=useState(false)
+ async function save(e){
+  e.preventDefault();setBusy(true);setMsg('')
+  try{
+   await api('save_profile',{display_name:name.trim(),country,language:language.trim(),interests:interests.trim(),adult:true})
+   await refresh();setMsg('Profile saved.')
+  }catch(e){setMsg(e.message)}finally{setBusy(false)}
+ }
+ return <section className="page member">
+  <div className="member-top">
+   <h1>My profile</h1>
+   {!user.is_anonymous&&<div className="member-tabs">
+    <button aria-pressed={!settings} onClick={()=>showSettings(false)}>About me</button>
+    <button aria-pressed={settings} onClick={()=>showSettings(true)}>Security</button>
+   </div>}
+  </div>
+  <div hidden={settings} className="profile-sheet">
+   <IdentityCard {...{user,p,photo,setPhoto,openAuth}} displayName={name.trim()}/>
+   {p?.suspended?<><div className="notice danger">Your account is suspended. You may submit an appeal.</div><label>Appeal<textarea value={appeal} onChange={e=>setAppeal(e.target.value)} maxLength={1000}/></label><Button onClick={async()=>{try{await api('appeal',{details:appeal});setMsg('Appeal submitted.');setAppeal('')}catch(e){setMsg(e.message)}}}>Submit appeal</Button></>:<form onSubmit={save} onChange={()=>setMsg('')}>
+    <label>Display name<input required minLength={2} maxLength={40} autoComplete="nickname" placeholder="What should we call you?" value={name} onChange={e=>setName(e.target.value)}/></label>
+    <div className="member-pair">
+     <label>Country<select value={country} onChange={e=>setCountry(e.target.value)}>{countries.map(c=><option key={c[0]} value={c[0]}>{c[3]} {c[0]==='OTHER'?'Hidden':c[1]}</option>)}</select></label>
+     <label>Language<input required maxLength={50} value={language} onChange={e=>setLanguage(e.target.value)}/></label>
+    </div>
+    <label><span>Interests <small>Optional</small><small className="member-count">{interests.length}/160</small></span>
+     <textarea rows={2} maxLength={160} placeholder="I could talk for hours about…" value={interests} onChange={e=>setInterests(e.target.value)}/>
+    </label>
+    <div className="member-buttons">
+     <Button disabled={busy}>{busy?'Saving…':'Save profile'}</Button>
+     <Button type="button" secondary onClick={()=>go('chat')}>Go to chat <ArrowRight size={16}/></Button>
+    </div>
+   </form>}
+   {msg&&<div className="notice" role="status">{msg}</div>}
+   {(import.meta.env.RELAY_UNAVAILABLE||profile.matching_enabled===false)&&<p className="notice">Live matching is paused.</p>}
+  </div>
+  {settings&&!user.is_anonymous&&<>{!profile.admin&&<Authenticator/>}<Security {...{signOut,openAuth}}/></>}
+ </section>
+}
 function Empty({icon:Icon,title,text,action,label}){return <section className="page empty"><div className="feature-icon"><Icon size={32}/></div><h1>{title}</h1><p>{text}</p>{action&&<Button onClick={action}>{label}<ArrowRight size={17}/></Button>}</section>}
 function Discover(){return <section className="page"><div className="section-heading"><h1>Discover the world.</h1><p>Every connection starts with a hello.</p></div><div className="discover-card"><Globe size={48}/><h2>Let the world surprise you.</h2><p>Enter your name and age to chat as a guest.</p><Button onClick={()=>go('chat')}><MessageCircle size={19}/> Start video chat <ArrowRight size={18}/></Button></div></section>}
 const benefits=['Worldwide random matching','Video and text chat','Report and block anytime'];
@@ -91,9 +168,14 @@ export default function App(){const [page,setPage]=useState(route),[auth,setAuth
   const id=identity.current,epoch=++version.current
   if(!id)return
   try{
-   const next=await api('profile')
-   if(id===identity.current&&epoch===version.current)setProfile(next)
-  }catch{if(epoch===version.current)setProfile(null)}
+   const next=await api('profile').catch(async error=>{
+    if(epoch!==version.current)throw error
+    await new Promise(resolve=>setTimeout(resolve,400))
+    if(epoch!==version.current)throw error
+    return api('profile')
+   })
+   if(id===identity.current&&epoch===version.current){setProfile(next);return next}
+  }catch{return null}
  }
  useEffect(()=>{
   if(!supabase)return
@@ -103,11 +185,11 @@ export default function App(){const [page,setPage]=useState(route),[auth,setAuth
     identity.current=id;version.current++
     setProfile(null);setAuth(null);notify('')
    }
-   if(next)changeGuest(null)
+   if(next){changeGuest(null);if(event==='SIGNED_IN')notify('')}
    setUser(next)
    if(event==='MFA_CHALLENGE_VERIFIED')setTimeout(refresh,0)
   })
-  finishOAuth(supabase).then(mode=>{if(mode)setAuth(mode)}).catch(()=>notify('Sign-in could not be completed. Please try again.'))
+  finishOAuth(supabase).then(mode=>{if(mode)setAuth(mode)}).catch(()=>{if(!identity.current)notify('Sign-in could not be completed. Please try again.')})
   return()=>{subscription.unsubscribe();version.current++}
  },[])
  useEffect(()=>{if(user)refresh()},[user?.id,user?.is_anonymous])
@@ -126,5 +208,6 @@ export default function App(){const [page,setPage]=useState(route),[auth,setAuth
  useEffect(()=>{if(page!=='chat'){setOrigin('');setDestination('')}},[page])
  const [photo,setPhoto]=usePicture(user?.id)
  const props={user,photo,setPhoto,signOut,guest:user?null:guest,profile,openAuth:mode=>{window.dispatchEvent(new Event('veyro:leave'));setAuth(mode)},refresh};
- return <div className={page==='chat'||(playing&&page==='tournaments')?'app room':'app'}><div className="aurora" aria-hidden="true"/><Header {...props} signOut={signOut}/><main>{authError&&<p role="alert" className="notice danger">{authError}</p>}{page==='chat'?<Chat country={origin} setCountry={setOrigin} pref={destination} setPref={setDestination} key={user?.id||(guest?"guest":"visitor")} {...props}/>:page==='tournaments'?<Tournaments {...props} key={user?.id||'spectator'} setPlaying={setPlaying}/>:page==='profile'?<Profile key={user?.id||"guest"} {...props}/>:page==='premium'?<Premium {...props}/>:page==='discover'?<Discover/>:page==='safety'?<Safety/>:page==='privacy'||page==='terms'?<Legal page={page}/>:page==='admin'?(profile?.admin?<Authenticator key={user.id} admin><Admin profile={profile}/></Authenticator>:<Admin profile={profile}/>):<Home/>}</main>{page!=='chat'&&!playing&&<Footer/>}{auth&&<AccountDialog key={auth} user={user} Logo={Logo} onGuest={enterGuest} mode={auth} setMode={setAuth} close={()=>setAuth(null)} after={()=>{if(page!=='chat'&&page!=='tournaments')go('profile');}}/>}</div>}
+ const needsAge=user&&!user.is_anonymous&&profile&&!profile.profile&&!auth
+ return <div className={!needsAge&&(page==='chat'||(playing&&page==='tournaments'))?'app room':'app'}><div className="aurora" aria-hidden="true"/><Header {...props} signOut={signOut}/><main>{authError&&<p role="alert" className="notice danger">{authError}</p>}{needsAge?<ConfirmAge {...props}/>:page==='chat'?<Chat country={origin} setCountry={setOrigin} pref={destination} setPref={setDestination} key={user?.id||(guest?"guest":"visitor")} {...props}/>:page==='tournaments'?<Tournaments {...props} key={user?.id||'spectator'} setPlaying={setPlaying}/>:page==='profile'?<Profile key={user?.id||"guest"} {...props}/>:page==='premium'?<Premium {...props}/>:page==='discover'?<Discover/>:page==='safety'?<Safety/>:page==='privacy'||page==='terms'?<Legal page={page}/>:page==='admin'?(profile?.admin?<Authenticator key={user.id} admin><Admin profile={profile}/></Authenticator>:<Admin profile={profile}/>):<Home/>}</main>{page!=='chat'&&!playing&&<Footer/>}{auth&&<AccountDialog key={auth} user={user} Logo={Logo} onGuest={enterGuest} mode={auth} setMode={setAuth} close={()=>setAuth(null)} after={()=>{if(page!=='chat'&&page!=='tournaments')go('profile');}}/>}</div>}
 

@@ -7,3 +7,4 @@ import './tournaments.css'
 import './intro.css'
 
 import './finish.css'
+import './profile.css'

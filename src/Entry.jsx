@@ -48,7 +48,7 @@ export default function Entry({mode,setMode,onGuest}){
  }
  return <>
   <h2>{guest?'Your guest profile':upgrade?'Save your profile':'Welcome to Veyro'}</h2>
-  <p>{guest?'Choose a name others can see. Your age range helps match you. Your exact age is private unless you share it.':upgrade?'Your name, photo and preferences stay with you. After upgrading, live chat requires separate adult approval.':'18+ only. No account needed to chat.'}</p>
+  <p>{guest?'Choose a name others can see. Your age range helps match you. Your exact age is private unless you share it.':upgrade?'Your name, photo and preferences stay with you.':'18+ only. No account needed to chat.'}</p>
   {guest?<form onSubmit={submit} className="guest-form">
    <label>Display name<input name="name" placeholder="Your first name or nickname" autoComplete="nickname" required maxLength={40}/></label>
    <label>Age<input name="age" placeholder="18+" inputMode="numeric" maxLength={3} autoComplete="off" required/></label>
