@@ -1,3 +1,4 @@
+import {track} from './usage'
 import {useState,useEffect,useRef} from 'react'
 import {Smile,X} from 'lucide-react'
 const reactions=['❤️','😂','🔥','👏','😍','👍','😮','👋']
@@ -15,7 +16,7 @@ export function Reactions({send,busy}){
  },[open])
  return <div className="react-box" ref={ref}>
  <button type="button" aria-label="Reactions" aria-expanded={open} onClick={()=>set(!open)}>{open?<X/>:<Smile/>}</button>
- {open&&<div className="reaction-menu">{reactions.map(r=><button type="button" key={r} disabled={busy} aria-label={'React '+r} onClick={()=>{send(null,r);set(false)}}>{r}</button>)}</div>}
+ {open&&<div className="reaction-menu">{reactions.map(r=><button type="button" key={r} disabled={busy} aria-label={'React '+r} onClick={()=>{track('reaction');send(null,r);set(false)}}>{r}</button>)}</div>}
  </div>
 }
 

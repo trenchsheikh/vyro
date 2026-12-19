@@ -1,3 +1,4 @@
+import {track} from './usage'
 import {Wallet} from 'lucide-react'
 import {WalletDialog} from './ProfileWallet'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
@@ -108,7 +109,7 @@ function Hall({user,openAuth,list,join,busy,failed,wager,setWager}){
   <div className="hall-layout">
     <section className="arena-panel rooms-panel">
      <div className="lobby-bar">
-      <div role="group" aria-label="Entry type">{['Free entry','Wager entry'].map((text,i)=><button key={text} aria-pressed={wager===!!i} onClick={()=>setWager(!!i)}>{text}</button>)}</div>
+      <div role="group" aria-label="Entry type">{['Free entry','Wager entry'].map((text,i)=><button key={text} aria-pressed={wager===!!i} onClick={()=>{if(i&&!wager)track('wager');setWager(!!i)}}>{text}</button>)}</div>
       <label><select aria-label="Filter by game" value={kind} onChange={e=>pick(e.target.value)}><option value="">All games</option>{Object.entries(titles).map(([key,t])=><option key={key} value={key}>{t}</option>)}</select><ChevronDown size={15}/></label>
      </div>
      {wager?<div>
@@ -256,6 +257,7 @@ export default function Tournaments({setPlaying,...props}){
        stream.getTracks().forEach(track=>track.enabled=false)
        media.current=stream
      }
+     if(!resume)track('free_join')
      const value=await tournament(resume?'watch':'join',room.id)
      if(!alive.current)return
      id.current=room.id;version.current++

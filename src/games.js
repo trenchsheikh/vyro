@@ -33,6 +33,7 @@ export function arcade(priority){
     }else if(type==='move'&&game?.id===id&&game.result===null&&msg.seq===game.seq&&game.turn===(local?state.seat:1-state.seat)){
       const next=apply(game,msg.move)
       if(!next)return false
+      if(local&&next.result!==null)globalThis.veyroMetric?.('game_finish')
       set({game:next})
     }else return false
     return true
@@ -42,7 +43,7 @@ export function arcade(priority){
     const msg=type==='invite'?{type,id:crypto.randomUUID(),kind:value}:
       {type,id:state.pending?.id||state.game?.id,seq:state.game?.seq,move:value}
     if(event(msg,true)){
-      try{send(JSON.stringify(msg))}catch{offline()}
+      try{send(JSON.stringify(msg));if(type==='invite')globalThis.veyroMetric?.('invite');if(type==='accept')globalThis.veyroMetric?.('game_'+state.game.kind)}catch{offline()}
     }
   }
   function offline(){

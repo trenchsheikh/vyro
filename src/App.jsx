@@ -1,3 +1,4 @@
+import {track} from './usage'
 import {ProfileWallet} from './ProfileWallet'
 import Tournaments from './Tournaments'
 import {Sun,Moon,LogOut} from 'lucide-react'
@@ -54,7 +55,7 @@ function Home(){
  <button className="greeting" aria-label="Show another greeting" title="Try another greeting" onClick={()=>say((hello+1)%greetings.length)}><span aria-live="polite" key={hello}>{greetings[hello]}</span></button></div>
  <div className="intro"><h1>Meet people<br/><em>worldwide.</em></h1>
  <p>Veyro is free one-to-one video chat for adults. Meet a stranger, talk or play a game together.</p>
- <div className="start"><Button onClick={()=>go('chat')}><Video fill="currentColor" size={21}/>Start video chat</Button><Button secondary onClick={()=>go('premium')}><Diamond size={20}/>Premium</Button></div>
+ <div className="start"><Button onClick={()=>go('chat')}><Video fill="currentColor" size={21}/>Start video chat</Button><Button secondary onClick={()=>{track('premium_click');go('premium')}}><Diamond size={20}/>Premium</Button></div>
  <button className="rules" onClick={()=>go('safety')}><ShieldCheck size={17}/>18+ only <i/> Community guidelines <ChevronRight size={14}/></button></div>
  <button className="down" aria-label="Scroll to conversation starters" onClick={()=>document.getElementById('starters').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><ChevronDown/></button></section>
  <section id="starters"><div><h2>Need an opener?</h2><button className="shuffle" onClick={()=>choose((topic+1)%topics.length)}><Shuffle size={18}/>Another question</button></div>

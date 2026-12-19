@@ -1,3 +1,4 @@
+import {track} from './usage'
 import {readIntroAge,saveIntroAge} from './introAge'
 import {arcade} from './games'
 import {Games,GameButton} from './Games.jsx'
@@ -120,10 +121,10 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    previouslyEnabled.current=true
    setReady(true)
    return true
-  }catch(e){warn(e.name==='NotAllowedError'?'Allow camera and microphone in site settings, then retry.':'Camera or mic unavailable. Check your devices and close other calls.')}
+  }catch(e){track('media_error');warn(e.name==='NotAllowedError'?'Allow camera and microphone in site settings, then retry.':'Camera or mic unavailable. Check your devices and close other calls.')}
   finally{if(id===generation.current)setBusy(false)}
  }
- function toggle(kind){
+ function toggle(kind){track(kind==='audio'?'mic_toggle':'camera_toggle')
   const t=media.current?.getTracks().find(t=>t.kind===kind)
   if(!t)return
   t.enabled=!t.enabled
@@ -138,7 +139,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  }
  function matched(s,data){
   if(s.closed)return
-  const fail=message=>{if(!s.closed)finish(message)}
+  const fail=message=>{if(!s.closed){track('network_error');finish(message)}}
   if(!s.id){
    s.id=data.match_id
    s.games=cup?.hub||arcade(data.initiator)
@@ -148,7 +149,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    setStage('talk')
    s.receive=connect(s,media.current,data.initiator,
     description=>api('signal',{match_id:s.id,description}),
-    stream=>play(s,stream),fail,{supabase,onConnected:()=>{s.connected=true;cup?.connected()}}
+    stream=>play(s,stream),fail,{supabase,onConnected:()=>{if(data.initiator&&!s.connected)track('video');s.connected=true;cup?.connected()}}
    ).catch(()=>fail('Video connection failed. Check your network and retry.'))
   }
   // Keep heartbeats and disconnect notifications flowing while ICE gathers.
@@ -282,6 +283,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   else if(!(s.other=window.open(location.origin+location.pathname+'#chat?preview='+token,'_blank')))finish('Allow pop-ups to open the other side of the preview.');
  }
  async function start(){
+  if(stage==='talk'&&!local)track('skip')
   if(saving.current||session.current&&!session.current.id)return
   if(!local&&previewGuest)return ready?release():enable()
   if(!local&&!user)return openAuth('login')
@@ -388,11 +390,11 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    <span className="search-signal" aria-hidden="true"><Earth size={19}/></span>
    <span>{cup?'Connecting to your opponent…':local?'Waiting for the other tab':pref?'Searching in '+(regions.includes(pref)?pref:countryName(pref)):'Searching worldwide'}{age?' · '+age:''}<span className="search-dots" aria-hidden="true"><i/><i/><i/></span></span>
   </div>
-  <button className="cancel-search" onClick={()=>finish()}><X size={15}/>Cancel</button>
+  <button className="cancel-search" onClick={()=>{track("search_cancel");finish()}}><X size={15}/>Cancel</button>
  </div>:
  <div className={'conversation '+(panel||'')}>
  {compact?<div className="above-call">
-  <button className="hangup" aria-label="End" onClick={()=>finish()}><PhoneOff size={19}/></button>
+  <button className="hangup" aria-label="End" onClick={()=>{track("call_end");finish()}}><PhoneOff size={19}/></button>
   <GameButton hub={session.current.games}/>
   {safetyButtons}
  </div>:null}
@@ -408,7 +410,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  {error&&<small role="alert">{error}</small>}
  <Games hub={session.current.games} name={peer.display_name}/>
  {compact?<div className="call-dock">
- <button aria-label="Open chat" aria-pressed={panel==='write'} onClick={()=>{panelTo(panel==='write'?'':'write')}}><MessageCircle/></button>
+ <button aria-label="Open chat" aria-pressed={panel==='write'} onClick={()=>{track('chat_open');panelTo(panel==='write'?'':'write')}}><MessageCircle/></button>
  <button aria-label="Chat history" aria-pressed={panel==='history'} onClick={()=>panelTo(panel==='history'?'':'history')}><History/></button>
  {devices}
  <Reactions send={send} busy={busy}/>

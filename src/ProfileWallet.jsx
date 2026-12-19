@@ -1,3 +1,4 @@
+import {track} from './usage'
 import {useEffect,useRef,useState} from 'react'
 import {Wallet,Check,X} from 'lucide-react'
 import {supabase} from './config'
@@ -39,7 +40,7 @@ export function WalletDialog({user,openAuth,close,game,size,prize}){
    const provider=window.phantom?.solana
    if(!provider?.isPhantom)return show(['Phantom unavailable','Open Veyro in the Phantom mobile browser or install the extension.'])
    try{
-     set('Connecting…')
+     track('connect_wallet');set('Connecting…')
      const {publicKey}=await provider.connect()
      const address=publicKey.toBase58()
      set('Verifying wallet…')
