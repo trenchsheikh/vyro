@@ -1,3 +1,4 @@
+import {clearMail} from './identity'
 import {useState,useRef,useEffect} from 'react'
 import {Camera,UserRound,X} from 'lucide-react'
 import {supabase,rpc} from './config'
@@ -7,9 +8,10 @@ import './account.css'
 
 export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
  const [msg,tell]=useState(''),[busy,wait]=useState(false),[token,setToken]=useState(''),[attempt,retry]=useState(0)
+ const returning=mode==='resume'||mode==='expired'
  const link=mode==='link',signup=mode==='signup',forgot=mode==='forgot',reset=mode==='reset'
  const challenge=!reset&&!link
- const title=({signup:'Create your account',link:'Save your profile',forgot:'Reset password',reset:'Choose a password',email:'Welcome back'})[mode]
+ const title=({resume:'Finish signing in',expired:'This link didn’t work',signup:'Create your account',link:'Save your profile',forgot:'Reset password',reset:'Choose a password',email:'Welcome back'})[mode]
  async function submit(e){
   e.preventDefault()
   const form=new FormData(e.currentTarget),email=form.get('email')?.trim(),password=form.get('password')
@@ -24,16 +26,17 @@ export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
      await auth.signInWithPassword({email,password,options:{captchaToken}})
    if(result.error)throw result.error
    if(link||forgot||signup&&!result.data.session){
-    localStorage.setItem('veyro:mail',JSON.stringify({mode,time:Date.now()}))
-    tell('Check your inbox. Open the link in this browser to finish.')
-   }else{close();after()}
-  }catch(err){tell(err.status===429?'Please wait before trying again.':err.message||'Please try again.')}
+    try{localStorage.setItem('veyro:mail',JSON.stringify({mode,time:Date.now(),userId:link?user.id:undefined}))}catch{}
+    tell(link?'Check your inbox. Confirm your email, then return here to choose a password.':forgot?'If your account uses email, open the latest reset link in this browser.':'Check your inbox. Open the latest link in this browser or sign in with your password after confirming.')
+   }else{clearMail();close();after()}
+  }catch(err){tell(err.code==='invalid_credentials'?'Email or password didn’t match. Check your email address, reset your password, or use your original sign-in method.':err.code==='email_not_confirmed'?'Confirm your email using the latest link in your inbox, then sign in.':err.status===429?'Please wait before trying again.':err.message||'Please try again.')}
   finally{wait(false);setToken('');retry(n=>n+1)}
  }
  return <div className="overlay" onClick={()=>!busy&&close()}><div role="dialog" aria-modal="true" aria-label={title||'Join Veyro'} className="modal" onClick={e=>e.stopPropagation()}>
  <button className="close icon-btn" disabled={busy} onClick={close} aria-label="Close"><X size={18} strokeWidth={1.8} aria-hidden="true"/></button><Logo/>
  {!title?<Entry mode={mode} setMode={setMode} onGuest={onGuest}/>:<>
  <h2>{title}</h2>
+ {returning&&<p role="status">{mode==='expired'?'The link may have expired or already been used. If you confirmed your email, sign in below.':'If you confirmed your email, sign in with the password you chose to continue.'} Upgrading a guest profile? Return to the original tab to set your password or use Forgot password here.</p>}
  {link&&<p>Verify your email, then set a password. Your guest profile stays with you.</p>}
  {user?.is_anonymous&&mode==='email'&&<p>Signing into an existing account replaces this guest session. Guest data won’t transfer.</p>}
  {!reset&&import.meta.env.VITE_PUBLIC_MAIL!=='true'&&<small>Verification and reset emails are currently limited to the Veyro team.</small>}
@@ -47,8 +50,8 @@ export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
  </form>
  {msg&&<div className="notice" role="status">{msg}</div>}
  {!reset&&<div className="modal-switch">
- {mode==='email'&&<><button disabled={busy} onClick={()=>setMode('forgot')}>Forgot password?</button> · <button disabled={busy} onClick={()=>setMode(user?.is_anonymous?'link':'signup')}>Create account</button></>}
- {mode!=='email'&&<button disabled={busy} onClick={()=>setMode('email')}>Sign in instead</button>}
+ {(mode==='email'||returning)&&<><button disabled={busy} onClick={()=>setMode('forgot')}>Forgot password?</button> · <button disabled={busy} onClick={()=>setMode(user?.is_anonymous?'link':'signup')}>Create account</button></>}
+ {mode!=='email'&&!returning&&<button disabled={busy} onClick={()=>setMode('email')}>Sign in instead</button>}
  <p><button disabled={busy} onClick={()=>setMode(user?.is_anonymous?'upgrade':'login')}>Other options</button></p>
  </div>}</>}
  <p style={{fontSize:12,lineHeight:1.5,margin:'16px 0 0'}}>By continuing, you agree to the <a style={{color:'inherit'}} href="/termsofservice" target="_blank" rel="noopener">Terms of Service</a>. Read our <a style={{color:'inherit'}} href="/privacypolicy" target="_blank" rel="noopener">Privacy Policy</a>.</p>

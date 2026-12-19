@@ -6,7 +6,7 @@ import Tournaments from './Tournaments'
 import {Sun,Moon,LogOut} from 'lucide-react'
 import {useTheme,toggleTheme} from './theme'
 import {questions} from '../seo/questions.mjs'
-import {finishOAuth} from './identity'
+import {finishOAuth,pendingMail,clearMail} from './identity'
 import {Authenticator} from './Access'
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,Shuffle,Camera,CameraOff,Check,ChevronDown,ChevronRight,Compass,Diamond,Earth,Flag,Globe,Heart,LockKeyhole,Menu,MessageCircle,Mic,MicOff,MoreHorizontal,PhoneOff,ScanFace,Shield,ShieldCheck,Sparkles,UserRound,Users,Video,VideoOff,X,Zap} from 'lucide-react';
@@ -188,10 +188,41 @@ export default function App(){const [page,setPage]=useState(route),[auth,setAuth
    setUser(next)
    if(event==='MFA_CHALLENGE_VERIFIED')setTimeout(refresh,0)
   })
-  finishOAuth(supabase).then(mode=>{if(mode)setAuth(mode)}).catch(()=>{if(!identity.current)notify('Sign-in could not be completed. Please try again.')})
-  return()=>{subscription.unsubscribe();version.current++}
+  let active=true
+  async function handleReturn(){
+   let mode
+   try{mode=await finishOAuth(supabase)}catch{mode='resume'}
+   if(!mode)return
+   // Let the initial session settle before opening the dialog.
+   await supabase.auth.getSession().catch(()=>{})
+   if(active){setPage(route());setAuth(mode)}
+  }
+  handleReturn()
+  return()=>{active=false;subscription.unsubscribe();version.current++}
  },[])
  useEffect(()=>{if(user)refresh()},[user?.id,user?.is_anonymous])
+ // A guest may have confirmed their email in a different browser.
+ useEffect(()=>{
+  if(!user?.is_anonymous)return
+  let active=true,busy=false
+  async function resumeGuest(){
+   const mail=pendingMail()
+   if(busy||document.hidden||mail?.mode!=='link'||mail.userId!==user.id)return
+   busy=true
+   try{
+    const {data:{user:verified}}=await supabase.auth.getUser()
+    if(!active||verified?.id!==user.id||!verified.email_confirmed_at||verified.is_anonymous)return
+    const {data:{session}}=await supabase.auth.refreshSession()
+    if(active&&session?.user.id===user.id&&!session.user.is_anonymous){
+     clearMail();go('profile');setAuth('reset')
+    }
+   }catch{}finally{busy=false}
+  }
+  resumeGuest()
+  window.addEventListener('focus',resumeGuest)
+  document.addEventListener('visibilitychange',resumeGuest)
+  return()=>{active=false;window.removeEventListener('focus',resumeGuest);document.removeEventListener('visibilitychange',resumeGuest)}
+ },[user?.id,user?.is_anonymous])
  async function signOut(){
   window.dispatchEvent(new Event('veyro:leave'))
   version.current++;setProfile(null);changeGuest(null);go('home');if(!user)return

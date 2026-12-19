@@ -12,20 +12,37 @@ export async function beginOAuth(client,provider,link=false){
  const {error}=await client.auth[link?'linkIdentity':'signInWithOAuth']({provider,options:{redirectTo:location.origin+'/'}})
  if(error){sessionStorage.removeItem(pending);throw error}
 }
+function recent(storage,key,ttl){
+ try{
+  const state=JSON.parse(window[storage].getItem(key))
+  const age=Date.now()-state?.time
+  if(age>=0&&age<ttl)return state
+ }catch{}
+}
+
+export function pendingMail(){
+ return recent('localStorage','veyro:mail',3600000)
+}
+export function clearMail(){
+ try{localStorage.removeItem('veyro:mail')}catch{}
+}
+
 export async function finishOAuth(client){
  const params=new URLSearchParams(location.search)
  const fragment=new URLSearchParams(location.hash.slice(1))
- if(!params.has('code')&&!params.has('error')&&!fragment.has('error'))return
- const raw=sessionStorage.getItem(pending)
- sessionStorage.removeItem(pending)
+ const failed=params.has('error')||fragment.has('error')||params.has('error_code')||fragment.has('error_code')
+ if(!params.has('code')&&!failed&&!fragment.has('access_token'))return
+ const code=params.get('code'),flowId=params.get('sb_flow_id')
  history.replaceState(null,'',location.pathname)
- const mail=raw?null:JSON.parse(localStorage.getItem('veyro:mail')||'null')
- const state=JSON.parse(raw)||mail
- if(!Number.isFinite(state?.time)||Date.now()-state.time>(raw?600000:3600000)||!params.get('code')||params.has('error')||fragment.has('error'))throw Error('Sign-in expired or cancelled.')
- const {data,error}=await client.auth.exchangeCodeForSession(params.get('code'))
- if(error||!data?.session)throw Error('Sign-in failed.')
- if(!raw)localStorage.removeItem('veyro:mail')
- location.hash=state.page==='chat'?'chat':'profile'
- if(state.mode==='forgot'||state.mode==='link'||data.redirectType==='recovery')return 'reset'
+ const oauth=recent('sessionStorage',pending,600000)
+ try{sessionStorage.removeItem(pending)}catch{}
+ const mail=pendingMail()
+ if(failed)return 'expired'
+ if(!code)return 'resume'
+ // The SDK verifies the browser's PKCE verifier. App storage only determines navigation.
+ const {data,error}=await client.auth.exchangeCodeForSession(code,flowId?{flowId}:undefined)
+ if(error||!data?.session)return 'resume'
+ if(!oauth)clearMail()
+ location.hash=oauth?.page==='chat'?'chat':'profile'
+ if(data.redirectType==='recovery'||(!oauth&&mail?.mode==='forgot')||(!oauth&&mail?.mode==='link'&&mail.userId===data.session.user.id))return 'reset'
 }
-
