@@ -41,7 +41,7 @@ export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
  {!reset&&<label>Email<input type="email" required name="email" autoComplete="email"/></label>}
  {!forgot&&!link&&<label>Password<input name="password" type="password" minLength={signup||reset?12:1} maxLength={128} placeholder={signup||reset?'At least 12 characters':''} autoComplete={signup||reset?'new-password':'current-password'} required/></label>}
  {reset&&<label>Confirm password<input name="repeat" type="password" autoComplete="new-password" required/></label>}
- {signup&&<label className="check"><input type="checkbox" required/>I am 18 or older and agree to the community rules.</label>}
+ {signup&&<label className="check"><input type="checkbox" required/>I am 18 or older and agree to the Terms of Service.</label>}
  {challenge&&<Challenge key={attempt} onToken={setToken}/>}
  <button className="btn primary" disabled={busy||!!(challenge&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!token)}>{busy?'Please wait…':link?'Verify email':reset?'Save password':forgot?'Send reset link':signup?'Create account':'Sign in'}</button>
  </form>
@@ -51,6 +51,7 @@ export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
  {mode!=='email'&&<button disabled={busy} onClick={()=>setMode('email')}>Sign in instead</button>}
  <p><button disabled={busy} onClick={()=>setMode(user?.is_anonymous?'upgrade':'login')}>Other options</button></p>
  </div>}</>}
+ <p style={{fontSize:12,lineHeight:1.5,margin:'16px 0 0'}}>By continuing, you agree to the <a style={{color:'inherit'}} href="/termsofservice" target="_blank" rel="noopener">Terms of Service</a>. Read our <a style={{color:'inherit'}} href="/privacypolicy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
  </div></div>
 }
 

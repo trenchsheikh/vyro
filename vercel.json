@@ -5,6 +5,10 @@
     "destination": "https://veyrochat.com/",
     "permanent": true
   }],
+  "rewrites": [
+    {"source":"/privacypolicy","destination":"/privacypolicy.html"},
+    {"source":"/termsofservice","destination":"/termsofservice.html"}
+  ],
   "headers": [
     {
       "source": "/(.*)",
