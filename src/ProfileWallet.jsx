@@ -70,7 +70,14 @@ export function WalletDialog({user,openAuth,close,game,size,prize}){
    <div role="group" aria-label="Solana entry currency" style={{display:'flex',gap:10,margin:'12px 0'}}>
     {['USDC','SOL'].map(a=><button className="soft" style={{flex:1,justifyContent:'center',borderColor:asset===a?'var(--accent)':'var(--rim)'}} key={a} aria-pressed={asset===a} disabled={!!busy} onClick={()=>{choose(a);show(null)}}>{asset===a&&<Check size={16}/>}{a}</button>)}
    </div>
-   <p style={{fontSize:14,marginBottom:18}}>Sign a message to save your wallet to your profile and check your $10 entry balance. Paid matches are coming soon.</p>
+   <p style={{fontSize:14,marginBottom:18}}>Sign to save your wallet and check your $10 balance. No payment today.</p>
+   <p style={{margin:'0 0 12px',fontSize:13,fontWeight:650}}>Keep this tab open. No refunds for leaving after all {size} seats lock.</p>
+   <details style={{textAlign:'left',marginBottom:16,padding:'12px 14px',border:'1px solid var(--rim)',borderRadius:14,background:'var(--frost)',fontSize:14}}>
+    <summary style={{cursor:'pointer',fontWeight:650}}>Refunds & match rules</summary>
+    <p style={{fontSize:13}}>For paid matches, cancel before all {size} seats lock for a full entry refund to the paying wallet. Refunds will be requested immediately. Network confirmation may take longer.</p>
+    <p style={{fontSize:13}}>Once all {size} seats lock, leaving or disconnecting forfeits your entry without a refund. Keep this tab open, use a stable connection and follow the tournament rules.</p>
+    <p style={{fontSize:13}}>Refund missing? Email <a style={{color:'var(--accent)',overflowWrap:'anywhere'}} href="mailto:support@veyrochat.com?subject=Tournament%20refund">support@veyrochat.com</a> with your transaction ID.</p>
+   </details>
    {notice&&<div role="alert" style={{background:'var(--frost)',padding:14,borderRadius:15,marginBottom:16}}><strong>{notice[0]}</strong><p>{notice[1]}</p></div>}
    <button className="btn primary" disabled={!!busy} onClick={connect}>{busy||(!user||user.is_anonymous?'Sign in to connect':'Connect Phantom')}</button>
   </div>
