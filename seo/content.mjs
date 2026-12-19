@@ -40,8 +40,8 @@ export const posts = [
       ]
     ],
     "related": [
-      3,
-      4
+      7,
+      6
     ]
   },
   {
@@ -82,7 +82,7 @@ export const posts = [
       ]
     ],
     "related": [
-      2,
+      7,
       3
     ]
   },
@@ -125,8 +125,8 @@ export const posts = [
       ]
     ],
     "related": [
-      0,
-      4
+      6,
+      0
     ]
   },
   {
@@ -161,8 +161,8 @@ export const posts = [
       ]
     ],
     "related": [
-      5,
-      0
+      8,
+      5
     ]
   },
   {
@@ -230,8 +230,189 @@ export const posts = [
       ]
     ],
     "related": [
-      3,
+      8,
+      9
+    ]
+  },
+  {
+    "slug": "twostrangers-alternative",
+    "tag": "Comparison",
+    "title": "TwoStrangers or Veyro? What changes when you turn on the camera",
+    "short": "TwoStrangers alternative for video chat",
+    "desc": "Compare TwoStrangers.social and Veyro for random text chat, live video, guest privacy and games. Find out what each person sees before you start.",
+    "lead": "TwoStrangers pairs strangers for text conversations. Veyro pairs adults on camera, with messages and games inside the call. If you want a TwoStrangers alternative because you’d like to see the other person, Veyro is an option. For a camera-free conversation, stick with text.",
+    "sections": [
+      [
+        "What happens after I press Start?",
+        "<div class=\"table\"><table><thead><tr><th>First step</th><th>TwoStrangers</th><th>Veyro</th></tr></thead><tbody><tr><th>Choose a match</th><td>Optional region and interests</td><td>Worldwide matching for free users</td></tr><tr><th>Start talking</th><td>Type to one stranger</td><td>Allow camera and microphone access for a call</td></tr><tr><th>Break the ice</th><td>Ask about an interest</td><td>Try a question, message or game invitation</td></tr></tbody></table></div>",
+        "If you are on a train, waiting in a shared space or winding down in a quiet house, text has a real advantage. On video, the other person can hear the room around you as well as your voice."
+      ],
+      [
+        "Does anonymous chat mean the same thing on both sites?",
+        "No. A text conversation lets you decide which details to type. A video conversation can reveal your appearance, accent and surroundings before you introduce yourself. A nickname alone cannot hide those details.",
+        "On Veyro, choose Guest to use a nickname without providing an email address. Your age is required, but sharing your exact age with a match is optional. A guest session can stay on the device. Read <a href=\"/blog/video-chat-without-signing-up\">how guest chat works</a> before using a shared computer."
+      ],
+      [
+        "Can I move a TwoStrangers conversation to Veyro?",
+        "The two services are independent. Joining a Veyro queue starts a new match. There’s no way to import your conversation, transfer your profile or find the same stranger by name."
+      ],
+      [
+        "What if I’m more comfortable typing?",
+        "Keep your first question short. Try “What’s something you could teach me in a minute?” If a word is hard to hear, use the message panel for spelling. If you would rather have something to do together, open Games and offer a round of Tic-Tac-Toe.",
+        "You can also decide that video isn’t right for you today. A genuine text-only service is a better option if you need to keep the camera off."
+      ]
+    ],
+    "sources": [
+      [
+        "TwoStrangers’ explanation of matching",
+        "https://twostrangers.social/random-chat"
+      ],
+      [
+        "TwoStrangers’ chat page",
+        "https://twostrangers.social/chat"
+      ]
+    ],
+    "related": [
+      7,
       4
+    ]
+  },
+  {
+    "slug": "random-video-chat-sites",
+    "tag": "Comparison",
+    "title": "Which random chat site fits the conversation you want?",
+    "short": "Random video chat sites compared for adults",
+    "desc": "Compare OmeTV, Chatroulette, Monkey, Emerald Chat, Chatrandom, Azar, TwoStrangers, Umingle and Veyro by camera use, matching options and games.",
+    "lead": "For a video call with a friend alongside you, look at Monkey’s Squad mode. For interest matching, look at Emerald Chat. For a one-to-one browser call with chess or quick games, try Veyro. If you want to type without a camera, start with TwoStrangers or Umingle.",
+    "sections": [
+      [
+        "Compare nine sites by the feature you need",
+        "<div class=\"table\"><table><thead><tr><th>Site</th><th>What to look for</th></tr></thead><tbody><tr><th scope=\"row\">OmeTV</th><td>Built-in translation and a country selector</td></tr><tr><th scope=\"row\">Chatroulette</th><td>Random video with language and country preferences</td></tr><tr><th scope=\"row\">Monkey</th><td>Squad calls so a friend can join you</td></tr><tr><th scope=\"row\">Chatrandom</th><td>Webcam chat with location filters</td></tr><tr><th scope=\"row\">Emerald Chat</th><td>Matching around shared interests</td></tr><tr><th scope=\"row\">Azar</th><td>Recommendations based on past chats</td></tr><tr><th scope=\"row\">TwoStrangers</th><td>One-to-one random text chat with optional interests</td></tr><tr><th scope=\"row\">Umingle</th><td>Separate starting points for text and video</td></tr><tr><th scope=\"row\">Veyro</th><td>Worldwide guest video chat with four two-player games</td></tr></tbody></table></div>",
+        "This guide compares features described on the sites’ own pages. We haven’t measured queue times or moderation quality. Check current prices, age rules and regional availability before signing up."
+      ],
+      [
+        "What is a good alternative to OmeTV or Chatroulette?",
+        "First decide why you want to switch. If choosing a country or language is essential, check the filters on both services. If what you need is a reason to keep chatting after the first hello, Veyro offers a different starting point. Invite someone to a game and talk as you play. Country selection on Veyro is still coming soon."
+      ],
+      [
+        "Can two friends meet strangers together?",
+        "Monkey describes a Squad feature for meeting people with a friend. If you prefer a single conversation with one person, a one-to-one queue is a better fit. Veyro calls are one-to-one."
+      ],
+      [
+        "How do I choose between text and a camera?",
+        "Try the room test. If you would feel awkward reading your first message out loud where you are sitting, try text. If you have a quiet space and want to pick up on expressions and timing, try video. See <a href=\"/blog/twostrangers-alternative\">TwoStrangers vs Veyro</a> for the privacy differences."
+      ],
+      [
+        "Where should I start if I miss Omegle?",
+        "Start with the part you remember enjoying. It might be the surprise of a new person, the freedom to type, or a shared interest. Our <a href=\"/blog/omegle-alternative\">Omegle alternatives guide</a> separates those choices so you can avoid signing up for a service that lacks the mode you want."
+      ]
+    ],
+    "sources": [
+      [
+        "OmeTV",
+        "https://ome.tv/"
+      ],
+      [
+        "Chatroulette",
+        "https://chatroulette.com/"
+      ],
+      [
+        "Monkey",
+        "https://www.monkey.app/"
+      ],
+      [
+        "Chatrandom",
+        "https://chatrandom.com/"
+      ],
+      [
+        "Emerald Chat",
+        "https://emeraldchat.com/"
+      ],
+      [
+        "Azar",
+        "https://azarlive.com/"
+      ],
+      [
+        "TwoStrangers",
+        "https://twostrangers.social/random-chat"
+      ],
+      [
+        "Umingle",
+        "https://umingle.com/"
+      ]
+    ],
+    "related": [
+      1,
+      6
+    ]
+  },
+  {
+    "slug": "meet-new-people-online",
+    "tag": "Getting started",
+    "title": "How to meet new people online as an adult",
+    "short": "Meet new people online and make friends as an adult",
+    "desc": "Find a way to meet people that suits your evening, from a five-minute video chat to a recurring hobby group. Try the conversation picker for an opening line.",
+    "lead": "For a conversation tonight, try one-to-one video or text chat. For a friendship that grows over time, look for a group that meets regularly around something you already enjoy. Choose the setting that makes your next conversation easy.",
+    "sections": [
+      [
+        "What would you like to do tonight?",
+        "<div class=\"picker\"><p>Pick a starting point for a conversation idea.</p><details><summary>I have five minutes</summary><p>Try a quick guest call. Ask “If you could eat one meal from home right now, what would it be?” Share your own answer, then ask who makes their version best.</p><a href=\"/#chat\">Open video chat ↗</a></details><details><summary>I’d like a regular group of friends</summary><p>Find a recurring book club, local walking group or weekly gaming session. Ask “What should I know before my first session?” Return at the same time next week and follow up on one detail you remember.</p></details><details><summary>I’m shy around new people</summary><p>Pick an activity that gives both of you a turn. Try “Can you help me settle a debate? Is it better to go first or second in Tic-Tac-Toe?”</p><a href=\"/blog/games-to-play-on-video-chat\">Pick a two-player game ↗</a></details><details><summary>I’d like to practise a language</summary><p>Ask whether your match wants to trade one phrase each. Start with “What’s the casual way to say thanks where you live?”</p><a href=\"/blog/language-exchange-video-chat\">Try the ten-minute exchange ↗</a></details></div>"
+      ],
+      [
+        "Where can I meet people without a dating app?",
+        "A hobby community gives you a reason to return. A group call lets you listen before joining in. Random chat fits the moments when you want to talk to one person without arranging a time. These settings solve different problems, and it’s reasonable to use more than one."
+      ],
+      [
+        "How do I get past small talk?",
+        "Try answering your own question first. “I tried making flatbread yesterday and made a cracker instead. What’s the last thing you cooked?” gives the other person a story to respond to. If they mention a recipe, ask what they would change the next time they make it."
+      ],
+      [
+        "Can I find the same person again?",
+        "Veyro matches available people and does not guarantee a reunion. If meeting again matters, choose a community with a regular schedule or a shared space where you can return without exchanging personal contact details."
+      ],
+      [
+        "How do I end a conversation comfortably?",
+        "“I’ve got to go, but I’m glad we talked” is enough. If someone pressures you to move to another app, send money or share private information, leave. You can block an account or report a safety concern from a Veyro call."
+      ]
+    ],
+    "related": [
+      5,
+      9
+    ]
+  },
+  {
+    "slug": "language-exchange-video-chat",
+    "tag": "Conversation",
+    "title": "A ten-minute language exchange you can try on video chat",
+    "short": "Practise English and other languages on video chat",
+    "desc": "Use a short two-way exercise for speaking practice with an online partner. Try a role play, agree on corrections and swap languages halfway through.",
+    "lead": "Find a willing partner, agree on one everyday situation and split the time equally. Spend five minutes on each person’s chosen language. A video call helps with pronunciation, while the message panel helps with spelling.",
+    "sections": [
+      [
+        "Start by asking permission",
+        "Try “I’m practising English. Would you like to trade five minutes of practice in each language?” If they decline, change the subject or move on. Random chat is a way to meet people, and the person you meet may have no interest in teaching."
+      ],
+      [
+        "Minutes 1–2 · Choose one scene",
+        "Imagine you are ordering lunch and the café has run out of what you wanted. One of you is the customer and one works at the counter. Decide whether you want a correction after every phrase or only at the end."
+      ],
+      [
+        "Minutes 3–5 · Try the same exchange twice",
+        "<ol><li>Ask for something on the menu.</li><li>Find out it is unavailable and ask for a recommendation.</li><li>Ask for a change to the order and confirm the price.</li></ol>",
+        "Ask your partner to type a phrase that sounded unnatural and suggest how a friend might say it. Repeat the scene with a different order and use the new phrase."
+      ],
+      [
+        "Minutes 6–10 · Swap roles and languages",
+        "Let your partner pick a new setting. If they struggle to think of one, try asking for directions to a fictional station. Describe turns and landmarks without giving away your real address. End by saying one phrase you want to remember."
+      ],
+      [
+        "Can I choose an English-speaking partner on Veyro?",
+        "No specific language or country is guaranteed in the free worldwide queue. If you need a partner who speaks a particular language at a fixed time, look for a scheduled exchange group. For a spontaneous call, try the exercise above or play Memory Pairs and describe each card position aloud."
+      ]
+    ],
+    "related": [
+      8,
+      3
     ]
   }
 ]

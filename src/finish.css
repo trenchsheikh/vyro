@@ -16,3 +16,6 @@
 .answers p{max-width:740px;margin:0 0 20px;line-height:1.6;color:var(--muted)}
 .answers>a{display:inline-block;margin-top:24px;color:var(--light);font-weight:600;text-decoration:none}
 @media(max-width:640px){.answers{margin:12px auto 32px}.answers summary{font-size:16px}.app .footer-links{gap:8px 15px;flex-wrap:wrap}}
+.guide-links{display:flex;gap:12px 24px;flex-wrap:wrap;margin-top:26px}
+.guide-links a{color:var(--muted);font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--border)}
+.guide-links a:hover{color:var(--light)}

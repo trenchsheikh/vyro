@@ -1,4 +1,5 @@
 export const questions = [
+  ["What is Veyro?", "Veyro is a browser-based video chat service for adults aged 18 and over. It pairs you with one person at a time for a live conversation, optional messages and two-player games."],
   [
     "Can I video chat without signing up?",
     "Yes. Choose Guest, enter a nickname and your age, then allow camera and microphone access. Veyro creates a guest session in your browser. You must be at least 18."

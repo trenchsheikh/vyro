@@ -45,6 +45,31 @@
       "source": "/blog/video-chat-conversation-starters.html",
       "destination": "/blog/video-chat-conversation-starters",
       "permanent": true
+    },
+    {
+      "source": "/about.html",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/blog/twostrangers-alternative.html",
+      "destination": "/blog/twostrangers-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/blog/random-video-chat-sites.html",
+      "destination": "/blog/random-video-chat-sites",
+      "permanent": true
+    },
+    {
+      "source": "/blog/meet-new-people-online.html",
+      "destination": "/blog/meet-new-people-online",
+      "permanent": true
+    },
+    {
+      "source": "/blog/language-exchange-video-chat.html",
+      "destination": "/blog/language-exchange-video-chat",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -83,6 +108,26 @@
     {
       "source": "/blog/video-chat-conversation-starters",
       "destination": "/blog/video-chat-conversation-starters.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/blog/twostrangers-alternative",
+      "destination": "/blog/twostrangers-alternative.html"
+    },
+    {
+      "source": "/blog/random-video-chat-sites",
+      "destination": "/blog/random-video-chat-sites.html"
+    },
+    {
+      "source": "/blog/meet-new-people-online",
+      "destination": "/blog/meet-new-people-online.html"
+    },
+    {
+      "source": "/blog/language-exchange-video-chat",
+      "destination": "/blog/language-exchange-video-chat.html"
     }
   ],
   "headers": [
