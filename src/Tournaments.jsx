@@ -1,7 +1,6 @@
 import {Activity,useLedger} from './Payments'
 import {track} from './usage'
-import {Wallet} from 'lucide-react'
-import {WalletDialog} from './ProfileWallet'
+import {Trophy} from 'lucide-react'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {UserRound,Timer,ChevronLeft,Check,ChevronDown,ChartNoAxesColumn,ShieldCheck,Video,GitFork,X,BookOpen} from 'lucide-react'
 import {rpc} from './config'
@@ -65,7 +64,24 @@ function splitPool(size){
  const prize=size*entry/2
  return {prize,vault:size*entry-prize,multiple:prize/entry}
 }
-function WagerDetails({size,connect}){
+function ComingSoon({close}){
+ const dialog=useRef(null)
+ useEffect(()=>{
+  const el=dialog.current
+  el.showModal()
+  return ()=>el.close()
+ },[])
+ return <dialog ref={dialog} className="cup-rules" style={{width:'min(390px,92vw)',textAlign:'center'}} aria-labelledby="wager-title" aria-describedby="wager-note" onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
+  <div>
+   <span className="event-emblem" style={{display:'grid',margin:'0 auto 18px'}}><Trophy aria-hidden="true"/></span>
+   <h2 id="wager-title" style={{fontSize:24,lineHeight:1.15,textWrap:'balance'}}>Wager matches coming soon</h2>
+   <p id="wager-note" style={{margin:'8px 0 22px'}}>Stay tuned.</p>
+   <button className="btn primary" onClick={close}>Got it</button>
+  </div>
+ </dialog>
+}
+
+function WagerDetails({size}){
  const {prize,multiple}=splitPool(size)
  return <section className="arena-panel hall-status">
    <h2><ShieldCheck size={20}/>Winner’s prize</h2>
@@ -74,14 +90,13 @@ function WagerDetails({size,connect}){
     <b style={{color:'var(--active)',background:'var(--frost)',borderRadius:12,padding:'5px 10px'}}>{multiple}×</b>
    </div>
    <p>{size} players · $10 entry</p>
-   <button className="btn primary wallet-action" onClick={connect}><Wallet size={18}/>Connect wallet</button>
-   <p style={{fontSize:13,textAlign:'center'}}>Solana · USDC or SOL</p>
+   <p style={{fontSize:13}}>Solana · USDC or SOL</p>
    <p style={{fontSize:13,marginTop:18}}>Remaining entry funds are planned for $VEYRO buybacks after launch.</p>
    <p style={{color:'var(--accent)',fontWeight:650}}>$VEYRO · Coming soon</p>
  </section>
 }
 
-function Hall({ledger,reload,user,openAuth,list,join,busy,failed,wager,setWager}){
+function Hall({ledger,reload,list,join,busy,failed,wager,setWager}){
  const [selected,selectGame]=useState(null)
  const [kind,pick]=useState(''),[size,setSize]=useState(10)
  const [agreed,agree]=useState(accepted)
@@ -101,7 +116,7 @@ function Hall({ledger,reload,user,openAuth,list,join,busy,failed,wager,setWager}
  }
  return <>
   <Activity info={ledger} reload={reload} busy={busy} dialog={!!selected} resume={join}/>
-  {selected&&<WalletDialog ledger={ledger} reload={reload} kind={Object.keys(titles).find(k=>titles[k]===selected)} user={user} openAuth={openAuth} close={()=>selectGame(null)} game={selected} size={size} prize={splitPool(size).prize}/>}
+  {selected&&<ComingSoon close={()=>selectGame(null)}/>}
   {rules&&<Rules dismiss={()=>show(false)} accept={acknowledge} joining={!!rules.room}/>}
   <div className="hall-heading">
     <div><h1>Tournaments</h1><p>Single elimination <span>·</span> 3-minute video matches</p></div>
@@ -121,7 +136,6 @@ function Hall({ledger,reload,user,openAuth,list,join,busy,failed,wager,setWager}
         <div className="size-picker" role="group" aria-label="Players per tournament">
           {sizes.map(n=><button key={n} className="soft" aria-pressed={n===size} onClick={()=>setSize(n)}>{n}{size===n&&<Check size={16}/>}</button>)}
         </div>
-        <p style={{margin:0}}>{ledger.enabled?(ledger.net==='devnet'?'Devnet · Test tokens only':'$10 per entry · SOL or USDC'):'Paid matches coming soon · Join to link your wallet.'}</p>
        </div>
        <div className="lobby-list">
         {Object.entries(titles).filter(([key])=>!kind||kind===key).map(([key,title])=><article key={key} className="room-row">
@@ -143,7 +157,7 @@ function Hall({ledger,reload,user,openAuth,list,join,busy,failed,wager,setWager}
        </article>)}
      </div>}
     </section>
-    <aside>{wager?<WagerDetails size={size} connect={()=>selectGame(kind?titles[kind]:"Solana")}/>:<>
+    <aside>{wager?<WagerDetails size={size}/>:<>
       <section className="arena-panel hall-status"><h2><i/>Live lobbies</h2>
        <dl>{[['Open',rooms.length],['Players waiting',rooms.reduce((n,r)=>n+r.count,0)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{list?value:'—'}</dd></div>)}</dl>
       </section>
@@ -295,6 +309,6 @@ export default function Tournaments({setPlaying,...props}){
      {data.won&&<div className="cup-result">{paid?<p>Your prize is pending fair-play review. Payment goes to your original wallet. Target payout within 24 hours. Check Payment activity for updates.</p>:<Claim data={data} update={update}/>}</div>}
    </div>
    <Bracket data={data}/>
-   </>:<Hall ledger={ledger} reload={reload} user={props.user} openAuth={props.openAuth} {...{wager,setWager}} list={list} join={join} busy={busy} failed={!!error}/>}
+   </>:<Hall ledger={ledger} reload={reload} {...{wager,setWager}} list={list} join={join} busy={busy} failed={!!error}/>}
  </section>
 }
