@@ -74,6 +74,10 @@
   ],
   "rewrites": [
     {
+      "source": "/analytics",
+      "destination": "/analytics.html"
+    },
+    {
       "source": "/privacypolicy",
       "destination": "/privacypolicy.html"
     },
