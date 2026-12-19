@@ -85,3 +85,7 @@ dialog.geo{position:fixed;inset:calc(var(--offset,0px) + var(--view,100dvh) / 2)
  .immersive .above-call button{width:34px;height:34px}
 }
 @media(prefers-reduced-motion:reduce){.bursts span{animation:none}.bursts span:not(:last-child){display:none}}
+
+.conversation button.skip-match{font-variant-numeric:tabular-nums;white-space:nowrap}
+.conversation button.skip-match:disabled{opacity:.68;cursor:default;transform:none}
+.chattools button.skip-match{min-width:80px;justify-content:center}

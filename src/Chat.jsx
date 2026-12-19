@@ -38,6 +38,33 @@ function Introduction({peer,matchId,playing}){
   <PeerProfile matchId={matchId} peer={peer}><Nameplate info={peer}/></PeerProfile>
  </div>
 }
+export function SkipButton({compact,session,locked,onFailure}){
+ const [remaining,setRemaining]=useState(3)
+ const [pending,setPending]=useState(false)
+ useEffect(()=>{
+  let timer
+  function tick(){
+   const ms=session.skipAt-performance.now()
+   const n=Math.max(0,Math.ceil(ms/1000))
+   setRemaining(n)
+   if(n>0)timer=setTimeout(tick,ms-(n-1)*1000+1)
+  }
+  tick()
+  return ()=>clearTimeout(timer)
+ },[session])
+ async function skip(){
+  if(session.closed||locked||pending||session.skipping||performance.now()<session.skipAt)return
+  setPending(true)
+  try{await session.requestSkip();if(session.skipped)track('skip')}
+  catch{if(!session.closed){session.wake?.();onFailure?.("Couldn’t skip. Please try again.")}}
+  finally{setPending(false)}
+ }
+ return <button className={compact?'skip skip-match':'skip-match'} disabled={!!remaining||pending||locked}
+   aria-label={remaining?'Skip in '+remaining+' seconds':'Skip'} onClick={skip}>
+   {remaining?'Skip '+remaining:pending?'…':'Skip'}{!remaining&&!pending&&<SkipForward size={16}/>}
+ </button>
+}
+
 export default function Chat({profile,user,guest,openAuth,refresh,country,setCountry,pref,setPref,cup}){
  const p=profile?.profile
  const previewGuest=guest&&!user
@@ -140,9 +167,10 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  }
  function matched(s,data){
   if(s.closed)return
-  const fail=message=>{if(!s.closed){track('network_error');finish(message)}}
+  const fail=message=>{if(!s.closed){if(s.connectionFailed)return s.connectionFailed(message);track('network_error');finish(message)}}
   if(!s.id){
    s.id=data.match_id
+   s.skipAt=performance.now()+3000
    s.games=cup?.hub||arcade(data.initiator)
    s.introAge=introAge
    s.onAge=value=>{if(!s.closed&&session.current===s)setPeer(prev=>prev?{...prev,introAge:value}:prev)}
@@ -284,7 +312,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   else if(!(s.other=window.open(location.origin+location.pathname+'#chat?preview='+token,'_blank')))finish('Allow pop-ups to open the other side of the preview.');
  }
  async function start(){
-  if(stage==='talk'&&!local)track('skip')
+  if(stage==='talk')return
   if(saving.current||session.current&&!session.current.id)return
   if(!local&&previewGuest)return ready?release():enable()
   if(!local&&!user)return openAuth('login')
@@ -308,8 +336,17 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    return
   }
   const kind=regions.includes(pref)?'region':'country'
-  search(s,api,{country:country||'OTHER',gender,age_band:band,pref_age:profile.premium?age:'',...matchingPreference(kind,pref,profile.premium)},
-   data=>matched(s,data),finish)
+  queueSession(s,{country:country||'OTHER',gender,age_band:band,pref_age:profile.premium?age:'',...matchingPreference(kind,pref,profile.premium)})
+ }
+ function queueSession(s,preference){
+  search(s,api,preference,data=>matched(s,data),finish,()=>{
+   if(s.closed||session.current!==s)return
+   if(!media.current?.active)return finish('Please enable your camera again.')
+   stop()
+   setBusy(false);warn('');setMessages([]);setPeer(null);write('');panelTo('');setStage('waiting')
+   const next=session.current={after:0,realtime:online.current}
+   queueSession(next,preference)
+  })
  }
  async function send(e,reaction){
   e?.preventDefault()
@@ -431,12 +468,12 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <button aria-label="Chat history" aria-pressed={panel==='history'} onClick={()=>panelTo(panel==='history'?'':'history')}><History/></button>
  {devices}
  <Reactions send={send} busy={busy}/>
- {!local&&!cup&&<button className="skip" aria-label="Next" onClick={start}>Next <SkipForward size={16}/></button>}
+ {!local&&!cup&&<SkipButton compact key={session.current.id} session={session.current} onFailure={warn} locked={savingReport||!!report}/>}
  </div>:<div className="chattools">
  <GameButton hub={session.current.games}/>
  <button aria-label="Open chat" aria-expanded={!!panel} onClick={()=>panelTo(panel?'':'history')}><MessageCircle size={18}/>Messages</button>
  <Reactions send={send} busy={busy}/>
- {local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&!cup&&<button onClick={start}>Next <ArrowRight size={16}/></button>}</div>}
+ {local?<small>Two-tab preview</small>:safetyButtons}<button className="exit" onClick={()=>finish()}><X size={17}/>End</button>{!local&&!cup&&<SkipButton key={session.current.id} session={session.current} onFailure={warn} locked={savingReport||!!report}/>}</div>}
  </div>}
  </div>
  {fx.dialog}
