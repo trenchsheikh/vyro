@@ -31,7 +31,7 @@ function Header({photo,guest,user,profile,openAuth,signOut}){
   return ()=>document.removeEventListener('pointerdown',outside)
  },[menu])
  return <header><div ref={bar} className={user?'nav signed':'nav'} onClick={e=>{if(!e.target.closest('.menu'))setMenu(false)}}><Logo/>
- <nav className={menu?'open':''}>{['Home','Discover','Premium','Tournaments',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}{user&&<div className="account-options">
+ <nav className={menu?'open':''}>{['Home','Premium','Tournaments',...(profile?.admin?['Admin']:[])].map(x=><button key={x} aria-current={route()===x.toLowerCase()?'page':undefined} onClick={()=>go(x.toLowerCase())}>{x}</button>)}{user&&<div className="account-options">
   <button onClick={()=>go('profile')}><UserRound size={17}/> Profile</button>
   <button onClick={signOut}><LogOut size={17}/> Log out</button>
  </div>}</nav>
