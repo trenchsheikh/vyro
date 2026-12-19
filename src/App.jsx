@@ -1,3 +1,4 @@
+import {ProfileWallet} from './ProfileWallet'
 import Tournaments from './Tournaments'
 import {Sun,Moon,LogOut} from 'lucide-react'
 import {useTheme,toggleTheme} from './theme'
@@ -115,6 +116,7 @@ function Editor({profile,user,refresh,openAuth,photo,setPhoto,signOut}){
    <IdentityCard {...{user,p,photo,setPhoto,openAuth}} displayName={name.trim()}/>
    {p?.suspended?<><div className="notice danger">Your account is suspended. You may submit an appeal.</div><label>Appeal<textarea value={appeal} onChange={e=>setAppeal(e.target.value)} maxLength={1000}/></label><Button onClick={async()=>{try{await api('appeal',{details:appeal});setMsg('Appeal submitted.');setAppeal('')}catch(e){setMsg(e.message)}}}>Submit appeal</Button></>:<form onSubmit={save} onChange={()=>setMsg('')}>
     <label>Display name<input required minLength={2} maxLength={40} autoComplete="nickname" placeholder="What should we call you?" value={name} onChange={e=>setName(e.target.value)}/></label>
+    <ProfileWallet key={user.id} user={user}/>
     <div className="member-pair">
      <label>Country<select value={country} onChange={e=>setCountry(e.target.value)}>{countries.map(c=><option key={c[0]} value={c[0]}>{c[3]} {c[0]==='OTHER'?'Hidden':c[1]}</option>)}</select></label>
      <label>Language<input required maxLength={50} value={language} onChange={e=>setLanguage(e.target.value)}/></label>
