@@ -19,12 +19,12 @@ export async function finishOAuth(client){
  const raw=sessionStorage.getItem(pending)
  sessionStorage.removeItem(pending)
  history.replaceState(null,'',location.pathname)
- const mail=JSON.parse(localStorage.getItem('veyro:mail')||'null')
+ const mail=raw?null:JSON.parse(localStorage.getItem('veyro:mail')||'null')
  const state=JSON.parse(raw)||mail
- if(!state||Date.now()-state.time>(raw?600000:3600000)||!params.get('code')||params.has('error')||fragment.has('error'))throw Error('Sign-in expired or cancelled.')
+ if(!Number.isFinite(state?.time)||Date.now()-state.time>(raw?600000:3600000)||!params.get('code')||params.has('error')||fragment.has('error'))throw Error('Sign-in expired or cancelled.')
  const {data,error}=await client.auth.exchangeCodeForSession(params.get('code'))
  if(error||!data?.session)throw Error('Sign-in failed.')
- localStorage.removeItem('veyro:mail')
+ if(!raw)localStorage.removeItem('veyro:mail')
  location.hash=state.page==='chat'?'chat':'profile'
  if(state.mode==='forgot'||state.mode==='link'||data.redirectType==='recovery')return 'reset'
 }

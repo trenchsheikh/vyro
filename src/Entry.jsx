@@ -59,10 +59,7 @@ export default function Entry({mode,setMode,onGuest}){
   </form>:<div className="entry-options">
    {!upgrade&&<><button className="btn primary" disabled={busy} onClick={()=>setMode('guest')}><UserRound size={18}/>Continue as guest</button>
    <span>or sign in</span></>}
-   {['google'].filter(id=>methods?.[id]).map(id=><button key={id} className="btn secondary" disabled={busy||!methods?.[id]} onClick={()=>social(id)}>
-    {id==='google'?<Google/>:<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.4 8.5L23 22h-6.6l-5.2-6.9L5.1 22H2l7.8-8.9L1.6 2h6.8l4.7 6.3zM17.5 20h1.9L7.3 3.9h-2z"/></svg>}
-    Continue with {id==='google'?'Google':'X'}{methods&&!methods[id]&&<small>Unavailable</small>}
-   </button>)}
+   {methods?.google&&<button className="btn secondary" disabled={busy} onClick={()=>social('google')}><Google/>Continue with Google</button>}
    <button className="btn secondary" disabled={busy} onClick={()=>setMode(upgrade?'link':'email')}><Mail size={18}/>Continue with email</button>
    {upgrade&&<button disabled={busy} onClick={()=>setMode('email')}>Sign into an existing account</button>}
   </div>}
