@@ -6,7 +6,7 @@ export function track(event){
  const page=['home','profile','chat','tournaments','premium','safety','privacy','terms'].includes(route)?route:'other'
  const headers={'Content-Type':'application/json'}
  if(token)headers.Authorization='Bearer '+token
- fetch('/api/analytics',{method:'POST',headers,credentials:'omit',keepalive:event==='exit',body:JSON.stringify({tab,event,page,device:innerWidth<760?'mobile':'desktop'})}).catch(()=>{})
+ fetch('/api/analytics',{method:'POST',headers,credentials:'omit',keepalive:event==='exit',body:JSON.stringify({op:"event",tab,event,page,device:innerWidth<760?'mobile':'desktop'})}).catch(()=>{})
 }
 if(typeof window!=='undefined'&&location.hostname==='veyrochat.com'&&globalThis.crypto?.randomUUID){
  tab=crypto.randomUUID()
@@ -24,4 +24,3 @@ if(typeof window!=='undefined'&&location.hostname==='veyrochat.com'&&globalThis.
  document.addEventListener('visibilitychange',update)
  setInterval(()=>track('pulse'),20000)
 }
-if(typeof window!=="undefined")window.veyroMetric=track
