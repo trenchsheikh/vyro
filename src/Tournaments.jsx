@@ -54,69 +54,88 @@ function Rankings({leaders}){
  </section>
 }
 
-function WalletPreview({wallet,setWallet}){
- const [pending,setPending]=useState(false),[message,setMessage]=useState('')
- async function connect(){
-   const provider=window.phantom?.solana
-   if(!provider?.isPhantom)return setMessage('Open Veyro in Phantom’s browser or install the Phantom extension. You can also play the demo without a wallet.')
-   setPending(true);setMessage('')
+const sizes=[6,10,12]
+const entry=10
+function splitPool(size){
+ if(!sizes.includes(size)||size%2)throw Error('Unsupported lobby')
+ const prize=size*entry/2
+ return {prize,vault:size*entry-prize,multiple:prize/entry}
+}
+function BalanceNotice({notice,close}){
+ const ref=useRef(null)
+ useEffect(()=>{const el=ref.current;el.showModal();return()=>el.close()},[])
+ return <dialog aria-labelledby="funds-heading" className="cup-rules" ref={ref} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+  <div style={{textAlign:'center'}}>
+   <ShieldCheck size={30} style={{color:'var(--accent)',marginBottom:12}}/>
+   <h2 id="funds-heading">{notice.title}</h2>
+   <p role="status" style={{margin:'12px 0 22px'}}>{notice.detail}</p>
+   <button className="btn primary" onClick={close}>Got it</button>
+  </div>
+ </dialog>
+}
+function WagerDetails({size}){
+ const [asset,select]=useState('USDC'),[pending,setPending]=useState(false),[notice,show]=useState(null)
+ const [address,write]=useState('')
+ const {prize,multiple}=splitPool(size)
+ async function check(e){
+   e.preventDefault()
+   if(pending)return
+   setPending(true)
    try{
-     const result=await provider.connect()
-     setWallet(result.publicKey.toBase58())
-   }catch{setMessage('Wallet connection cancelled or unavailable.')}
+     let key=address.trim()
+     if(!key){
+       const provider=window.phantom?.solana
+       if(!provider?.isPhantom)return show({title:'Phantom unavailable',detail:'Use the Phantom extension or its mobile browser, or enter a public Solana address.'})
+       try{key=(await provider.connect()).publicKey.toBase58()}
+       catch{return show({title:'Wallet not connected',detail:'Try again when you’re ready. No funds were moved.'})}
+     }
+     const result=await fetch('/api/entry-balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:key,asset}),signal:AbortSignal.timeout(10000)})
+     if(result.status===400)return show({title:'Invalid address',detail:'Check the public Solana address and try again.'})
+     if(!result.ok)throw Error()
+     const {enough,required}=await result.json()
+     if(typeof enough!=='boolean'||!(required>0))throw Error()
+     const amount=required.toLocaleString('en-US',{maximumFractionDigits:9})+' '+asset
+     const short=key.slice(0,5)+'…'+key.slice(-5)
+     show(enough?{title:'Balance confirmed',detail:short+' has at least '+amount+' for entry, excluding network fees. Paid entry is closed. No funds were moved.'}:
+       {title:'Insufficient funds',detail:'You need '+amount+' on Solana for this entry. Check the balance of '+short+' or choose another token.'})
+   }catch{show({title:'Balance unavailable',detail:'We couldn’t check the network or price right now. Please try again shortly.'})}
    finally{setPending(false)}
  }
- return <div style={{overflowWrap:'anywhere'}}>
-   {wallet?<><p>Preview address · {wallet.slice(0,5)}…{wallet.slice(-5)}</p><button className="soft" onClick={()=>setWallet('')}>Clear address</button></>:
-    <button className="soft" disabled={pending} onClick={connect}>{pending?'Connecting…':'Connect Phantom'}</button>}
-   <p role="status">{message||'Optional · Public address only. No payment or signature requested.'}</p>
- </div>
-}
-
-function WagerDetails({wallet,setWallet}){
  return <>
   <section className="arena-panel hall-status">
-   <h2><ShieldCheck size={20}/>Solana · Preview</h2>
-   <dl>{[['Entry per player','$10'],['10 entries','$100'],['Winner’s vault','$50'],['Veyro fee (50%)','$50']].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-   <p style={{marginTop:18}}>Planned payments in USDC or SOL on Solana. Once all 10 seats fill, each player would approve payment in their wallet.</p>
-   <p><strong style={{color:'var(--accent)'}}>$VERO</strong> · Coming soon</p>
+   <h2><ShieldCheck size={20}/>Winner’s prize</h2>
+   <div style={{display:'flex',alignItems:'center',gap:14,marginTop:12}} aria-live="polite">
+    <strong style={{fontSize:38,letterSpacing:'-.05em'}}>${prize}</strong>
+    <b style={{color:'var(--active)',background:'var(--frost)',borderRadius:12,padding:'5px 10px'}}>{multiple}×</b>
+   </div>
+   <p>{size} players · $10 entry</p>
+   <p style={{fontSize:13}}>Veyro plans to use the remaining entry funds for $VEYRO buybacks after the token launches.</p>
+   <p style={{color:'var(--accent)',fontWeight:650}}>$VEYRO · Coming soon</p>
   </section>
   <section className="arena-panel">
-   <h2>Wallet preview</h2>
-   <WalletPreview {...{wallet,setWallet}}/>
-  </section>
- </>
-}
-
-function WinnerPreview({wallet}){
- const modal=useRef(null)
- const [address,write]=useState(wallet),[done,finish]=useState(false)
- useEffect(()=>{const el=modal.current;el.showModal();return()=>el.close()},[])
- return <>
-   <p role="status">You won 50 demo points. No cash prize.</p>
-   <button className="soft" onClick={()=>modal.current.showModal()}>Preview payout</button>
-   <dialog ref={modal} className="cup-rules" aria-labelledby="win-title">
-    <div>
-     <button className="close-rules" aria-label="Close preview" onClick={()=>modal.current.close()}><X size={18}/></button>
-     <h2 id="win-title">You won the demo!</h2>
-     <p>In a paid tournament, the winner would receive $50 with a target payout within 24 hours of confirmation, subject to review.</p>
-     {done?<p role="status">Preview complete. No address saved or payment sent.</p>:
-      <form className="claim" style={{marginTop:16}} onSubmit={e=>{e.preventDefault();write('');finish(true)}}>
-       <label>Public Solana address · Demo only<input required autoComplete="off" pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" placeholder="Public address only" value={address} onChange={e=>write(e.target.value.trim())}/></label>
-       <p>Never enter a recovery phrase or private key. This preview stays on your device.</p>
-       <button className="btn primary">Simulate confirmation</button>
-      </form>}
+   <h2>Solana balance</h2>
+   <p>Check 10 USDC or $10 worth of SOL at the current spot price. Network fees are separate.</p>
+   <form className="claim" style={{width:'100%',marginTop:12}} onSubmit={check}>
+    <div role="group" aria-label="Entry currency" style={{display:'flex',gap:8}}>
+     {['USDC','SOL'].map(a=><button key={a} type="button" className="soft" aria-pressed={a===asset} disabled={pending} style={{justifyContent:'center',flex:1,margin:0,borderColor:a===asset?'var(--accent)':'var(--rim)'}} onClick={()=>select(a)}>{a===asset&&<Check size={14}/>}{a}</button>)}
     </div>
-   </dialog>
+    <label style={{fontSize:13}}>Public Solana address (optional)
+     <input placeholder="Use Phantom instead" autoComplete="off" value={address} pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" disabled={pending} onChange={e=>write(e.target.value.trim())}/>
+    </label>
+    <button className="btn primary" disabled={pending}>{pending?'Checking…':address?'Check balance':'Check with Phantom'}</button>
+   </form>
+   <p style={{fontSize:12}}>Read-only check. Never enter a private key or recovery phrase.</p>
+  </section>
+  {notice&&<BalanceNotice notice={notice} close={()=>show(null)}/>}
  </>
 }
 
-function Hall({list,join,busy,failed,wallet,setWallet,wager,setWager}){
- const [kind,pick]=useState('')
+function Hall({list,join,busy,failed,wager,setWager}){
+ const [kind,pick]=useState(''),[size,setSize]=useState(10)
  const [agreed,agree]=useState(accepted)
  const [rules,show]=useState(()=>!agreed)
  const active=list?.mine?.find(r=>!r.finished)
- const rooms=(list?.rooms||[]).filter(r=>r.practice===wager&&(!wager||r.size===10)&&(!kind||kind===r.kind))
+ const rooms=(list?.rooms||[]).filter(r=>!r.practice&&(!kind||kind===r.kind))
    .sort((a,b)=>b.count-a.count||Object.keys(titles).indexOf(a.kind)-Object.keys(titles).indexOf(b.kind)||a.size-b.size)
  function enter(room,resume=false){
    if(!agreed)return show({room,resume})
@@ -141,19 +160,35 @@ function Hall({list,join,busy,failed,wallet,setWallet,wager,setWager}){
       <div role="group" aria-label="Entry type">{['Free entry','Wager entry'].map((text,i)=><button key={text} aria-pressed={wager===!!i} onClick={()=>setWager(!!i)}>{text}</button>)}</div>
       <label><select aria-label="Filter by game" value={kind} onChange={e=>pick(e.target.value)}><option value="">All games</option>{Object.entries(titles).map(([key,t])=><option key={key} value={key}>{t}</option>)}</select><ChevronDown size={15}/></label>
      </div>
-     {wager&&<p className="credit-info"><strong>Demo only · No real money</strong><br/>$10 entry · $50 winner · $50 platform fee. 18+ · Camera and mic required. Joining uses 10 demo points. You have {list?.balance??'—'}.</p>}
+     {wager?<div>
+       <div className="credit-info">
+        <strong>Players per tournament</strong>
+        <div role="group" aria-label="Players per tournament" style={{display:'flex',gap:10}}>
+          {sizes.map(n=><button key={n} className="soft" style={{flex:1,justifyContent:'center',borderColor:n===size?'var(--accent)':'var(--rim)',color:n===size?'var(--accent)':'inherit'}} aria-pressed={n===size} onClick={()=>setSize(n)}>{n}{size===n&&<Check size={16}/>}</button>)}
+        </div>
+        <p style={{margin:0}}>Paid entries are closed. You can check your balance without sending funds or reserving a seat.</p>
+       </div>
+       <div className="lobby-list">
+        {Object.entries(titles).filter(([key])=>!kind||kind===key).map(([key,title])=><article key={key} className="room-row">
+          <div className="game-cell"><GameMark kind={key}/><div><h3>{title}</h3><small>{size} players · $10 entry</small></div></div>
+          <span className="seat-cell" style={{color:'var(--active)'}}>{splitPool(size).multiple}×</span>
+          <span className="pool-cell">${splitPool(size).prize} prize</span>
+          <button className="join-row" style={{opacity:.65,cursor:'default'}} disabled>Closed</button>
+        </article>)}
+       </div>
+     </div>:
      <div className="lobby-list">
        <div className="room-row lobby-key" aria-hidden="true"><span>Game</span><span>Players</span><span>Prize</span><span/></div>
        {!rooms.length&&<p className="list-status" role="status">{list?'No open lobbies for this game.':failed?'Lobbies unavailable. Retrying…':'Loading open lobbies…'}</p>}
        {rooms.map(r=><article key={r.id} className="room-row">
-         <div className="game-cell"><GameMark kind={r.kind}/><div><h3>{titles[r.kind]}</h3><small>{r.size} players · {r.practice?'$10 demo':'Free entry'}</small></div></div>
+         <div className="game-cell"><GameMark kind={r.kind}/><div><h3>{titles[r.kind]}</h3><small>{r.size} players · Free entry</small></div></div>
          <div className="seat-cell"><span>{r.count} / {r.size}<span className="sr-joined"> joined</span></span><progress max={r.size} value={r.count} aria-label="Seats filled"/></div>
-         <span className="pool-cell">{r.practice?'$50 demo':r.cents?prize(r):'No prize'}</span>
-         <button className="join-row" aria-label={(r.practice?'Join demo ':'Join ')+titles[r.kind]+' · '+r.size+' players'} disabled={!!active||busy} onClick={()=>enter(r)}>{r.practice?'Demo':'Join'}</button>
+         <span className="pool-cell">{r.cents?prize(r):'No prize'}</span>
+         <button className="join-row" aria-label={'Join '+titles[r.kind]+' · '+r.size+' players'} disabled={!!active||busy} onClick={()=>enter(r)}>Join</button>
        </article>)}
-     </div>
+     </div>}
     </section>
-    <aside>{wager?<WagerDetails {...{wallet,setWallet}}/>:<>
+    <aside>{wager?<WagerDetails size={size}/>:<>
       <section className="arena-panel hall-status"><h2><i/>Live lobbies</h2>
        <dl>{[['Open',rooms.length],['Players waiting',rooms.reduce((n,r)=>n+r.count,0)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{list?value:'—'}</dd></div>)}</dl>
       </section>
@@ -165,7 +200,7 @@ function Hall({list,join,busy,failed,wallet,setWallet,wager,setWager}){
 }
 
 const tournament=(op,cid=null,arg=null)=>rpc('tournament',{op,cid,arg})
-const prize=r=>r.practice?r.size*5+' demo points':r.cents?'$'+(r.cents/100).toFixed(2):'Unfunded'
+const prize=r=>r.practice?'Practice':r.cents?'$'+(r.cents/100).toFixed(2):'Unfunded'
 const stop=stream=>stream?.getTracks().forEach(track=>track.stop())
 function Bracket({data}){
  const [elapsed,set]=useState(0)
@@ -192,9 +227,9 @@ function Bracket({data}){
    })}</div></section>
  })}</div>
 }
-function Claim({data,update,wallet}){
+function Claim({data,update}){
  const [address,write]=useState(''),[confirm,verify]=useState(false),[busy,set]=useState(false),[error,warn]=useState('')
- if(data.practice)return <WinnerPreview wallet={wallet}/>
+ if(data.practice)return <p>Practice tournament complete. No cash prize.</p>
  if(data.claim)return <p>Prize request · {data.claim}</p>
  async function submit(e){
    e.preventDefault()
@@ -224,7 +259,7 @@ function Round({data,stream,refresh,setPlaying,...props}){
    cup={{hub,game:data.game,stream,refresh,connected:()=>{connected.current=true;refresh('ready',data.game.id)}}}/>
 }
 export default function Tournaments({setPlaying,...props}){
- const [wallet,setWallet]=useState(''),[wager,setWager]=useState(false)
+ const [wager,setWager]=useState(false)
  const [list,setList]=useState(null),[data,update]=useState(null),[error,warn]=useState(''),[busy,setBusy]=useState(false)
  const media=useRef(null),id=useRef(null),version=useRef(0),alive=useRef(true)
  function release(){stop(media.current);media.current=null}
@@ -293,9 +328,9 @@ export default function Tournaments({setPlaying,...props}){
        <div className="seats" aria-hidden="true">{Array.from({length:data.size},(_,i)=><i key={i} className={i<data.count?'taken':''}/>)}</div>
      </div>:!data.finished&&!data.out&&<p className="cup-next">Stay here. Your next video call starts automatically when the round ends.</p>}
      <button className="soft" disabled={busy} onClick={leave}><ChevronLeft size={16}/>{data.out||data.finished?'All lobbies':data.stage?'Forfeit tournament':'Leave lobby'}</button>
-     {data.won&&<div className="cup-result"><Claim wallet={wallet} data={data} update={update}/></div>}
+     {data.won&&<div className="cup-result"><Claim data={data} update={update}/></div>}
    </div>
    <Bracket data={data}/>
-   </>:<Hall {...{wallet,setWallet,wager,setWager}} list={list} join={join} busy={busy} failed={!!error}/>}
+   </>:<Hall {...{wager,setWager}} list={list} join={join} busy={busy} failed={!!error}/>}
  </section>
 }
