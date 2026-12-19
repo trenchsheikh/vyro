@@ -31,16 +31,18 @@ function Sheet({title,close,children}){
 
 export function PeerProfile({peer,matchId,children}){
  const [open,show]=useState(false)
+ const [photo,setPhoto]=useState(null)
  const [badges,setBadges]=useState([])
  function visit(){
   show(true)
-  if(matchId)rpc('veyro_visit',{room:matchId}).then(setBadges).catch(()=>setBadges(null))
+  setPhoto(null)
+  if(matchId)rpc('veyro_account',{op:'visit',value:matchId}).then(info=>{setBadges(info.badges);setPhoto(info.photo)}).catch(()=>setBadges(null))
  }
  return <>
   <button type="button" className="peer-card" aria-label={'View profile of '+peer.display_name} title="Profile visits are visible to your match" onClick={visit}>{children}</button>
   {open&&<Sheet title="Your match" close={()=>show(false)}>
    <div className="profile-view">
-    <b>{peer.display_name.slice(0,1).toUpperCase()}</b>
+    {photo?<img className="match-photo" src={photo} alt=""/>:<b>{peer.display_name.slice(0,1).toUpperCase()}</b>}
     <h3 dir="auto">{peer.display_name}</h3>
     <p>{countryFlag(peer.country)} {countryName(peer.country)}{peer.gender&&peer.gender!=='Hidden'?' · '+peer.gender:''}</p>
     {badges?.map(n=><span key={n}><Award size={18}/>{awards[n]}</span>)}
@@ -94,3 +96,4 @@ export function Notifications(){
   </Sheet>}
  </>
 }
+

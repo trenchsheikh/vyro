@@ -17,7 +17,7 @@ function Google(){
 export default function Entry({mode,setMode,onGuest}){
  const [methods,set]=useState(null),[busy,wait]=useState(false),[error,warn]=useState('')
  const [captcha,token]=useState(''),[attempt,retry]=useState(0)
- const guest=mode==='guest'
+ const guest=mode==='guest', upgrade=mode==='upgrade'
  useEffect(()=>{
   if(guest)return
   let active=true
@@ -26,7 +26,7 @@ export default function Entry({mode,setMode,onGuest}){
  },[guest])
  async function social(provider){
   wait(true)
-  try{await beginOAuth(supabase,provider)}
+  try{await beginOAuth(supabase,provider,upgrade)}
   catch{wait(false);warn('Could not start sign-in. Please try again.')}
  }
  async function submit(e){
@@ -47,8 +47,8 @@ export default function Entry({mode,setMode,onGuest}){
   }catch(err){warn(err.message);wait(false);token('');retry(n=>n+1)}
  }
  return <>
-  <h2>{guest?'Your guest profile':'Welcome to Veyro'}</h2>
-  <p>{guest?'Choose a name others can see. Your age range helps match you. Your exact age is private unless you share it.':'18+ only. No account needed to chat.'}</p>
+  <h2>{guest?'Your guest profile':upgrade?'Save your profile':'Welcome to Veyro'}</h2>
+  <p>{guest?'Choose a name others can see. Your age range helps match you. Your exact age is private unless you share it.':upgrade?'Your name, photo and preferences stay with you. After upgrading, live chat requires separate adult approval.':'18+ only. No account needed to chat.'}</p>
   {guest?<form onSubmit={submit} className="guest-form">
    <label>Display name<input name="name" placeholder="Your first name or nickname" autoComplete="nickname" required maxLength={40}/></label>
    <label>Age<input name="age" placeholder="18+" inputMode="numeric" maxLength={3} autoComplete="off" required/></label>
@@ -57,15 +57,17 @@ export default function Entry({mode,setMode,onGuest}){
    <button className="btn primary" disabled={busy||!!(supabase&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!captcha)}>{busy?'Joining…':'Continue as guest'} <ArrowRight size={18}/></button>
    <small>18+ only. Ages are self-reported. Follow the community rules.</small>
   </form>:<div className="entry-options">
-   <button className="btn primary" disabled={busy} onClick={()=>setMode('guest')}><UserRound size={18}/>Continue as guest</button>
-   <span>or sign in</span>
-   {['google','x'].map(id=><button key={id} className="btn secondary" disabled={busy||!methods?.[id]} onClick={()=>social(id)}>
+   {!upgrade&&<><button className="btn primary" disabled={busy} onClick={()=>setMode('guest')}><UserRound size={18}/>Continue as guest</button>
+   <span>or sign in</span></>}
+   {['google'].filter(id=>methods?.[id]).map(id=><button key={id} className="btn secondary" disabled={busy||!methods?.[id]} onClick={()=>social(id)}>
     {id==='google'?<Google/>:<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.4 8.5L23 22h-6.6l-5.2-6.9L5.1 22H2l7.8-8.9L1.6 2h6.8l4.7 6.3zM17.5 20h1.9L7.3 3.9h-2z"/></svg>}
     Continue with {id==='google'?'Google':'X'}{methods&&!methods[id]&&<small>Unavailable</small>}
    </button>)}
-   <button className="btn secondary" disabled={busy} onClick={()=>setMode('email')}><Mail size={18}/>Continue with email</button>
+   <button className="btn secondary" disabled={busy} onClick={()=>setMode(upgrade?'link':'email')}><Mail size={18}/>Continue with email</button>
+   {upgrade&&<button disabled={busy} onClick={()=>setMode('email')}>Sign into an existing account</button>}
   </div>}
   {error&&<div className="notice" role="alert">{error}</div>}
   {guest&&<p className="modal-switch"><button disabled={busy} onClick={()=>{warn('');setMode('login')}}>Other sign-in options</button></p>}
  </>
 }
+

@@ -1,0 +1,24 @@
+.page.member{max-width:956px;margin:auto;padding:clamp(22px,5vw,60px) 20px}
+.member h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.05em;margin:0 0 10px}
+.member-grid{display:grid;grid-template-columns:minmax(275px,36%) minmax(0,1fr);gap:20px}
+.member-grid>*{min-width:0}
+.member .panel{border-radius:24px;padding:clamp(18px,2.6vw,30px);background:linear-gradient(140deg,#a685fe12,transparent 62%),color-mix(in srgb,var(--panel) 83%,transparent);border:1px solid var(--border);box-shadow:inset 0 1px #ffffff12,0 14px 48px #120d2810;backdrop-filter:blur(22px)}
+.member h2{font-size:21px;letter-spacing:-.035em;margin:0 0 15px;overflow-wrap:anywhere}
+.member small,.modal>small{color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.member-line{display:flex;gap:16px;align-items:center}
+.member-line>div{min-width:0}
+.member-line h2{margin:7px 0 2px}
+.member-photo{border-radius:50%;width:78px;height:78px;position:relative;background:linear-gradient(140deg,#a779ff,#5a29d5);color:white;font-size:32px;flex:none;padding:0;border:2px solid #c8aaff75;display:grid;place-items:center}
+.member-photo img,.match-photo,.mini-photo{border-radius:50%;width:100%;height:100%;object-fit:cover}
+.member-photo i{position:absolute;right:-3px;bottom:-3px;background:#7840e9;border:2px solid var(--panel);border-radius:50%;padding:6px;display:grid}
+.profile-link .mini-photo{width:28px;height:28px}
+.profile-view .match-photo{width:84px;height:84px}
+.member .photo-actions,.member-plan{display:flex;align-items:center;gap:10px;margin:18px 0 4px}
+.photo-actions button,.security summary{font-size:14px;font-weight:600;cursor:pointer;color:var(--light)}
+.member .identity-card .btn,.member .security .btn{width:100%;margin-top:14px}
+.member-plan{border-top:1px solid var(--border);padding-top:18px;font-weight:600;font-size:14px}
+.member-plan small{margin-left:auto}
+.member .panel form{display:grid;gap:14px;margin:12px 0}
+.member .panel form input:not([type=checkbox]),.member .panel form select{min-width:0;width:100%;border-radius:13px}
+.security summary{margin-top:20px;color:#e45c79}
+@media(max-width:740px){.member-grid{display:block}.page.member{padding:22px 14px}.member .panel{margin:12px 0}.member-grid aside{position:static;width:auto}}
