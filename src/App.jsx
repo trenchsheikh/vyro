@@ -1,3 +1,4 @@
+import {rpc as reviewRpc} from './config.js'
 import {track} from './usage'
 import {ProfileWallet} from './ProfileWallet'
 import Tournaments from './Tournaments'
@@ -147,13 +148,28 @@ function Legal({page}){
  useEffect(()=>{window.location.replace(href)},[href])
  return <a href={href}>View {page==='privacy'?'Privacy Policy':'Terms of Service'}</a>
 }
+function Evidence({id}){
+ const [rows,set]=useState(null),[issue,flag]=useState(''),[pending,wait]=useState(false)
+ async function load(after=0){
+   wait(true);flag('')
+   try{set(await reviewRpc('case_messages',{case_id:id,after_id:after}))}
+   catch{flag('Open cases require moderator access and two-factor authentication.')}
+   finally{wait(false)}
+ }
+ return <div style={{overflowWrap:'anywhere',marginTop:10}}>
+ {rows===null?<Button secondary disabled={pending} onClick={()=>load()}>Review messages · Access logged</Button>:<>
+ <Button secondary onClick={()=>set(null)}>Hide messages</Button>
+ <div style={{maxHeight:340,overflow:'auto'}}>{!rows.length&&<p>No more retained messages.</p>}{rows.map(m=><p key={m.id}><small>{m.author} · {new Date(m.created_at).toLocaleString()}</small><br/><bdi>{m.body}</bdi></p>)}</div>
+ {rows.length===100&&<Button secondary disabled={pending} onClick={()=>load(rows.at(-1).id)}>Next 100</Button>}</>}
+ {issue&&<p role="alert">{issue}</p>}</div>
+}
 function Admin({profile}){const [data,setData]=useState({reports:[],appeals:[]}),[msg,setMsg]=useState('');const seq=useRef(0)
  async function load(){
   const current=++seq.current
   try{const next=await api('admin_list');if(seq.current===current){setData(next);setMsg('')}}
   catch(e){if(seq.current===current){setData({reports:[],appeals:[]});setMsg(e.message)}}
  }useEffect(()=>{if(profile?.admin){load();const timer=setInterval(load,30000);return()=>{seq.current++;clearInterval(timer)}}},[profile?.admin]);if(!profile?.admin)return <Empty icon={LockKeyhole} title="Restricted area" text="Only authorized Veyro moderators can access this area."/>;async function review(action,payload){try{await api(action,payload);await load();}catch(e){seq.current++;setData({reports:[],appeals:[]});setMsg(e.message);}}
-return <section className="page"><div className="section-heading"><h1>Moderation dashboard</h1><p>Review safety reports and suspension appeals.</p></div><div className="panel"><div className="section-title"><h2>Reports ({data.reports.length})</h2><Button secondary onClick={load}>Refresh</Button></div>{data.reports.length===0&&<p>No reports in the queue.</p>}{data.reports.map(r=><div className="report-row" key={r.id}><div><strong>{r.reason}</strong><p>{r.details||'No extra details'}</p><small>{new Date(r.created_at).toLocaleString()} · {r.status}</small><small>Subject: {r.subject}</small></div>{r.status==='open'&&<div className="inline-buttons"><Button secondary onClick={()=>review('admin_review',{id:r.id,status:'resolved'})}>Resolve</Button><Button onClick={()=>{if(confirm('Suspend this user?'))review('admin_review',{id:r.id,status:'suspended'})}}>Suspend</Button></div>}</div>)}</div><div className="panel"><h2>Appeals ({data.appeals.length})</h2>{data.appeals.length===0&&<p>No appeals.</p>}{data.appeals.map(a=><div className="report-row" key={a.id}><div><p>{a.details}</p><small>{a.user_id} · {a.decision||'pending'}</small></div>{!a.reviewed_at&&<div className="inline-buttons"><Button secondary onClick={()=>review('admin_appeal',{id:a.id,decision:'upheld'})}>Uphold</Button><Button onClick={()=>review('admin_appeal',{id:a.id,decision:'reinstated'})}>Reinstate</Button></div>}</div>)}</div>{msg&&<p className="notice">{msg}</p>}</section>}
+return <section className="page"><div className="section-heading"><h1>Moderation dashboard</h1><p>Review safety reports and suspension appeals.</p></div><div className="panel"><div className="section-title"><h2>Reports ({data.reports.length})</h2><Button secondary onClick={load}>Refresh</Button></div>{data.reports.length===0&&<p>No reports in the queue.</p>}{data.reports.map(r=><div className="report-row" key={r.id}><div><strong>{r.reason}</strong><p>{r.details||'No extra details'}</p><small>{new Date(r.created_at).toLocaleString()} · {r.status}</small><small>Subject: {r.subject}</small>{r.status==='open'&&<Evidence id={r.id}/>}</div>{r.status==='open'&&<div className="inline-buttons"><Button secondary onClick={()=>review('admin_review',{id:r.id,status:'resolved'})}>Resolve</Button><Button onClick={()=>{if(confirm('Suspend this user?'))review('admin_review',{id:r.id,status:'suspended'})}}>Suspend</Button></div>}</div>)}</div><div className="panel"><h2>Appeals ({data.appeals.length})</h2>{data.appeals.length===0&&<p>No appeals.</p>}{data.appeals.map(a=><div className="report-row" key={a.id}><div><p>{a.details}</p><small>{a.user_id} · {a.decision||'pending'}</small></div>{!a.reviewed_at&&<div className="inline-buttons"><Button secondary onClick={()=>review('admin_appeal',{id:a.id,decision:'upheld'})}>Uphold</Button><Button onClick={()=>review('admin_appeal',{id:a.id,decision:'reinstated'})}>Reinstate</Button></div>}</div>)}</div>{msg&&<p className="notice">{msg}</p>}</section>}
 export default function App(){const [page,setPage]=useState(route),[auth,setAuth]=useState(null),[user,setUser]=useState(null),[profile,setProfile]=useState(null);
  useEffect(()=>{const h=()=>setPage(route());window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h);},[]);
  const [guest,setGuest]=useState(null)

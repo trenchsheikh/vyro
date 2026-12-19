@@ -1,3 +1,4 @@
+import {rpc as safetyRpc} from './config.js'
 import {track} from './usage'
 import {readIntroAge,saveIntroAge} from './introAge'
 import {arcade} from './games'
@@ -318,7 +319,13 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   setBusy(true);warn('')
   try{
    if(local)s.channel.postMessage({type:'message',body})
-   else await api('send',{match_id:s.id,body})
+   else {
+    if(!s.notice){
+     if(!window.confirm('Veyro keeps messages and reactions for 7 days for abuse reports and disputes. Reported chats may be kept through review and for 90 days afterwards. Authorised moderators can review reported messages. Continue sending?'))return
+     s.notice=true
+    }
+    await api('send',{match_id:s.id,body,safety_notice:'7d-v1'})
+   }
    if(!s.closed){append([{body,mine:true}]);if(!reaction){write('');if(panel==='write')panelTo('')}}
   }catch(e){if(!s.closed)warn(e.message)}
   finally{if(!s.closed){s.sending=false;setBusy(false)}}
@@ -342,8 +349,12 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
    if(report.action==='block')remember(null)
    setReport(false)
    warn(report.action==='report'?'Report saved.':'User blocked.')
-  }catch{setReportError('Could not submit. Check your connection and retry within 24 hours of the chat.')}
+  }catch{setReportError('Could not submit. Check your connection and retry before the reporting window ends.')}
   finally{clearTimeout(timeout);saving.current=false;setSavingReport(false)}
+ }
+ const [recent,setRecent]=useState(null)
+ async function previousChats(){
+  try{setRecent(await safetyRpc('reportable_chats'))}catch{warn('Recent chats unavailable. Please retry.')}
  }
  const lastReport=last&&!local&&<button className="last-report" onClick={()=>openSafety('report',last.id)}><Flag size={14}/>Report last chat</button>
  const devices=ready&&media.current&&<>
@@ -364,6 +375,12 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <div className="screens">
  <div className="screen">
  {stage!=='talk'&&lastReport}
+ {stage==='setup'&&user&&!local&&<button className="last-report" onClick={previousChats}><Flag size={14}/>Report an earlier chat</button>}
+ {recent&&<dialog className="modal room-report" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>setRecent(null)}>
+ <h2>Report an earlier chat</h2><p>Chats with messages retained in the last seven days. Times are local.</p>
+ {!recent.length&&<p>No eligible chats.</p>}
+ <div style={{maxHeight:'42vh',overflow:'auto'}}>{recent.map(r=><button className="btn secondary" key={r.match} onClick={()=>{setRecent(null);openSafety('report',r.match)}}>{new Date(r.started).toLocaleString()}</button>)}</div>
+ <button className="btn" onClick={()=>setRecent(null)}>Close</button></dialog>}
  {stage==='talk'&&!compact&&<button className="expand-call" aria-label={expanded?"Exit full screen":"Full screen"} onClick={expand}>{expanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>}
  <video ref={remote} muted={local} playsInline autoPlay onPlaying={e=>{if(e.currentTarget.srcObject)show(true)}}/>
  {stage==='talk'?<Introduction key={session.current?.id||session.current?.key} peer={peer} matchId={session.current?.id} playing={seen||blocked}/>:<MatchGlobe stage={stage}/>}
