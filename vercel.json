@@ -1,4 +1,10 @@
 {
+  "redirects": [{
+    "source": "/:path*",
+    "has": [{"type":"host","value":"vyro-lyart.vercel.app"}],
+    "destination": "https://veyrochat.com/:path*",
+    "permanent": true
+  }],
   "headers": [
     {
       "source": "/(.*)",
