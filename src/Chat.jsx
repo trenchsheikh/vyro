@@ -1,3 +1,4 @@
+import {openDevices} from './media'
 import {rpc as safetyRpc} from './config.js'
 import {track} from './usage'
 import {readIntroAge,saveIntroAge} from './introAge'
@@ -142,14 +143,18 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
     setReady(true)
     return
    }
-   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:{echoCancellation:true}})
+   const stream=await openDevices(navigator.mediaDevices,()=>id===generation.current)
    if(id!==generation.current){stream.getTracks().forEach(t=>t.stop());return}
    self.current.srcObject=media.current=stream
    stream.getTracks().forEach(t=>t.onended=()=>{if(media.current===stream)finish('Device disconnected. Reconnect to try again.')})
    previouslyEnabled.current=true
    setReady(true)
    return true
-  }catch(e){track('media_error');warn(e.name==='NotAllowedError'?'Allow camera and microphone in site settings, then retry.':'Camera or mic unavailable. Check your devices and close other calls.')}
+  }catch(e){
+   if(id!==generation.current)return
+   track('media_error')
+   warn(e.message)
+  }
   finally{if(id===generation.current)setBusy(false)}
  }
  function toggle(kind){track(kind==='audio'?'mic_toggle':'camera_toggle')

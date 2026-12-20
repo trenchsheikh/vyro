@@ -3,7 +3,7 @@ dialog.welcome-sheet{box-sizing:border-box;color:inherit;margin:auto;width:min(5
 .welcome-sheet::backdrop{background:#080619ad;backdrop-filter:blur(14px)}
 .setup-top,.setup-actions,.step-meter,.topic-picker>div{display:flex;align-items:center;gap:10px}
 .setup-top>span{font-weight:800;font-size:19px;letter-spacing:-.06em}
-.setup-top button,.use-avatar{color:var(--accent);font-size:14px;font-weight:600}
+.setup-top button{color:var(--accent);font-size:14px;font-weight:600}
 .setup-top button{margin-left:auto}
 .step-meter{margin:16px 0 22px;gap:5px}
 .step-meter i{flex:1;background:#9981db30;height:4px;border-radius:6px}
@@ -17,12 +17,12 @@ dialog.welcome-sheet{box-sizing:border-box;color:inherit;margin:auto;width:min(5
 .welcome-sheet .member-photo{width:68px;height:68px}
 .welcome-sheet .photo-actions{margin:3px 0 0}
 .welcome-sheet .photo-actions button{font-size:13px}
-.welcome-sheet .use-avatar{margin-left:84px;padding:4px 0}
+.welcome-sheet .avatar-note{margin:6px 0 16px}
 .welcome-sheet .check{display:flex;align-items:center;gap:9px;font-size:14px}
 .welcome-sheet .check input{width:18px;height:18px;min-height:0;accent-color:#8454ed;margin:0}
 .welcome-sheet form{margin-top:20px}
 .setup-actions .primary{flex:1}
-.setup-actions button:disabled,.use-avatar:disabled{cursor:default;opacity:.48}
+.setup-actions button:disabled{cursor:default;opacity:.48}
 .topic-picker{margin:0;padding:0;border:none;min-width:0}
 .topic-picker legend{width:100%;padding:0;margin-bottom:12px;font-size:14px;font-weight:600}
 .topic-picker legend span{float:right;color:var(--accent);font-variant-numeric:tabular-nums}

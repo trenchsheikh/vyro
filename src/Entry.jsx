@@ -29,8 +29,10 @@ export default function Entry({mode,setMode,onGuest}){
   try{await beginOAuth(supabase,provider,upgrade)}
   catch{wait(false);warn('Could not start sign-in. Please try again.')}
  }
+ const blocked=busy||!!(supabase&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!captcha)
  async function submit(e){
   e.preventDefault()
+  if(blocked)return
   const data=new FormData(e.currentTarget)
   try{
    const name=guestName(data.get('name'),data.get('age'))
@@ -54,7 +56,7 @@ export default function Entry({mode,setMode,onGuest}){
    <label>Age<input name="age" placeholder="18+" inputMode="numeric" maxLength={3} autoComplete="off" required/></label>
    {supabase&&<label className="share-intro-age"><input type="checkbox" name="shareAge"/>Show my age to matches in this tab</label>}
    {supabase&&<Challenge key={attempt} onToken={token}/>}
-   <button className="btn primary" disabled={busy||!!(supabase&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!captcha)}>{busy?'Joining…':'Continue as guest'} <ArrowRight size={18}/></button>
+   <button className="btn primary" disabled={blocked}>{busy?'Joining…':'Continue as guest'} <ArrowRight size={18}/></button>
    <small>18+ only. Ages are self-reported. Follow the community rules.</small>
   </form>:<div className="entry-options">
    {!upgrade&&<><button className="btn primary" disabled={busy} onClick={()=>setMode('guest')}><UserRound size={18}/>Continue as guest</button>

@@ -9,3 +9,8 @@
 .guest-name{max-width:12ch;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:#e5ddfb}
 @media(max-width:600px){.guest-name{display:none}.overlay .modal{padding:20px}.entry-options .btn{font-size:14px}}
 .onboard .welcome h1{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.overlay .modal,.overlay .modal form{min-width:0;grid-template-columns:minmax(0,1fr)}
+.overlay .modal form>*{min-width:0}
+.security-check>div:first-child{display:flex;justify-content:center;min-height:65px}
+.security-check [role=alert]{display:grid;gap:10px;font-size:14px;margin-top:8px}

@@ -12,8 +12,10 @@ export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
  const link=mode==='link',signup=mode==='signup',forgot=mode==='forgot',reset=mode==='reset'
  const challenge=!reset&&!link
  const title=({resume:'Finish signing in',expired:'This link didn’t work',signup:'Create your account',link:'Save your profile',forgot:'Reset password',reset:'Choose a password',email:'Welcome back'})[mode]
+ const blocked=busy||!!(challenge&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!token)
  async function submit(e){
   e.preventDefault()
+  if(blocked)return
   const form=new FormData(e.currentTarget),email=form.get('email')?.trim(),password=form.get('password')
   if(reset&&password!==form.get('repeat'))return tell('Passwords do not match.')
   const redirectTo=location.origin+'/',captchaToken=token||undefined,auth=supabase.auth
@@ -46,7 +48,7 @@ export function AccountDialog({user,mode,setMode,close,after,onGuest,Logo}){
  {reset&&<label>Confirm password<input name="repeat" type="password" autoComplete="new-password" required/></label>}
  {signup&&<label className="check"><input type="checkbox" required/>I agree to the Terms of Service.</label>}
  {challenge&&<Challenge key={attempt} onToken={setToken}/>}
- <button className="btn primary" disabled={busy||!!(challenge&&import.meta.env.VITE_TURNSTILE_SITE_KEY&&!token)}>{busy?'Please wait…':link?'Verify email':reset?'Save password':forgot?'Send reset link':signup?'Create account':'Sign in'}</button>
+ <button className="btn primary" disabled={blocked}>{busy?'Please wait…':link?'Verify email':reset?'Save password':forgot?'Send reset link':signup?'Create account':'Sign in'}</button>
  </form>
  {msg&&<div className="notice" role="status">{msg}</div>}
  {!reset&&<div className="modal-switch">

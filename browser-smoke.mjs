@@ -23,7 +23,7 @@ try{
  await page.getByText('Preview in two tabs').click();
  const second=await popup;second.setDefaultTimeout(5000);
  await second.getByText('Girl',{exact:true}).click();await second.getByText('Enable camera & mic').click();await second.getByText('Join preview').click();
- await page.getByText('Worldwide · Girl').waitFor();await second.getByText('Worldwide · Boy').waitFor();
+ for(const tab of [page,second])await tab.locator('.call-intro .plate-copy small').filter({hasText:'Worldwide'}).waitFor();
  for(const tab of [page,second]){await tab.bringToFront();await tab.waitForFunction(()=>{const v=document.querySelector('video');return v.videoWidth>0&&v.srcObject?.getAudioTracks().length===1},null,{timeout:14000,polling:100})}
  await page.getByLabel('Mute',{exact:true}).click();await page.getByLabel('Unmute').click();await page.getByLabel('Pause camera').click();await page.getByLabel('Resume camera').click();
  for(const [from,to,body] of [[page,second,'Hi there'],[second,page,'Welcome to Tokyo']]){

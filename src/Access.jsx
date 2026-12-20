@@ -10,8 +10,20 @@ function loadChallenge(){
   const js=document.createElement('script')
   js.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
   js.async=true
-  js.onload=()=>resolve(window.turnstile)
-  js.onerror=()=>{loading=null;reject(Error('Security check unavailable'))}
+  const timer=setTimeout(fail,15000)
+  function fail(){
+   clearTimeout(timer)
+   js.onload=js.onerror=null
+   js.remove()
+   loading=null
+   reject(Error('Security check unavailable'))
+  }
+  js.onload=()=>{
+   if(!window.turnstile?.render)return fail()
+   clearTimeout(timer)
+   resolve(window.turnstile)
+  }
+  js.onerror=fail
   document.head.appendChild(js)
  })
  return loading
@@ -19,21 +31,55 @@ function loadChallenge(){
 export function Challenge({onToken}){
  const theme=useTheme()
  const root=useRef(null)
- const [failed,setFailed]=useState(false)
+ const [failed,setFailed]=useState(false),[attempt,retry]=useState(0)
  useEffect(()=>{
   if(!sitekey||!supabase)return
-  let disposed=false,id
-  const fail=()=>{if(!disposed){onToken('');setFailed(true)}}
-  loadChallenge().then(widget=>{
+  let disposed=false,id,widget,timer
+  onToken('')
+  setFailed(false)
+  function fail(){
+   if(!disposed){
+    clearTimeout(timer)
+    onToken('')
+    setFailed(true)
+   }
+   return true
+  }
+  loadChallenge().then(api=>{
    if(disposed)return
-   id=widget.render(root.current,{sitekey,theme,size:'flexible',
-    callback:token=>{if(!disposed){onToken(token);setFailed(false)}},
-    'error-callback':fail,'expired-callback':()=>{if(!disposed)onToken('')}})
+   widget=api
+   timer=setTimeout(fail,45000)
+   id=widget.render(root.current,{
+    sitekey,theme,size:root.current.clientWidth<300?'compact':'flexible',
+    retry:'never','refresh-expired':'auto','refresh-timeout':'manual',
+    callback:token=>{
+     if(disposed)return
+     clearTimeout(timer)
+     onToken(token)
+     setFailed(false)
+    },
+    'error-callback':fail,'timeout-callback':fail,
+    'expired-callback':()=>{
+     if(disposed)return
+     onToken('')
+     clearTimeout(timer)
+     timer=setTimeout(fail,30000)
+    }
+   })
   }).catch(fail)
-  return ()=>{disposed=true;if(id!=null)window.turnstile.remove(id)}
- },[onToken,theme])
+  return ()=>{
+   disposed=true
+   clearTimeout(timer)
+   if(id!=null)widget.remove(id)
+  }
+ },[onToken,theme,attempt])
  if(!sitekey||!supabase)return null
- return <div><div ref={root}/>{failed&&<p role="alert">Security check failed. Reopen this form to retry.</p>}</div>
+ return <div className="security-check">
+  <div ref={root}/>
+  {failed&&<div role="alert">Verification didn’t finish. Check your connection or content blockers.
+   <button type="button" className="btn secondary" onClick={()=>retry(n=>n+1)}>Retry verification</button>
+  </div>}
+ </div>
 }
 
 // Enrol from the account page before a trusted operator grants moderator rights.

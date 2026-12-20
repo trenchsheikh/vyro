@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,useMemo} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,Check} from 'lucide-react'
 import {IdentityCard} from './Account'
 import {rpc} from './config'
@@ -37,10 +37,10 @@ export default function Onboarding({user,profile,photo,signOut,complete}){
  const [step,go]=useState(1),[busy,setBusy]=useState(false),[error,tell]=useState('')
  const [name,setName]=useState(p?.display_name&&p.display_name!=='Veyro user'?p.display_name:'')
  const [adult,confirm]=useState(!!p?.age_confirmed_at)
- const [draft,change]=useState(undefined),[avatar,setAvatar]=useState(false)
+ const [draft,change]=useState(undefined)
  const [selected,pick]=useState(()=>readTopics(p?.interests||''))
  const valid=name.trim().length>=2&&name.trim().length<=40&&!/[\p{Cc}\p{Cf}]/u.test(name)
- const picture=useMemo(()=>avatar&&valid?initials(name):draft===undefined?photo:draft,[avatar,valid,name,draft,photo])
+ const picture=draft===undefined?photo:draft
  useEffect(()=>{
    const el=modal.current
    el.showModal()
@@ -49,14 +49,15 @@ export default function Onboarding({user,profile,photo,signOut,complete}){
  useEffect(()=>{modal.current.scrollTop=0;title.current.focus({preventScroll:true})},[step])
  async function submit(e){
   e.preventDefault()
-  if(busy||!adult||!valid||!picture)return
+  if(busy||!adult||!valid)return
   if(step===1){tell('');go(2);return}
   if(selected.length!==3)return
   setBusy(true);tell('')
   try{
-   const result=await rpc('complete_onboarding',{username:name.trim(),choices:selected,adult,picture:picture===photo?null:picture})
+   const avatar=picture||initials(name)
+   const result=await rpc('complete_onboarding',{username:name.trim(),choices:selected,adult,picture:avatar===photo?null:avatar})
    if(!result?.profile?.onboarded_at)throw Error('Your profile could not be loaded. Please retry.')
-   complete(result,picture)
+   complete(result,avatar)
   }catch(e){tell(e.message);setBusy(false)}
  }
  return <dialog ref={modal} className="member welcome-sheet profile-sheet" aria-labelledby="setup-title" onCancel={e=>e.preventDefault()}>
@@ -69,8 +70,8 @@ export default function Onboarding({user,profile,photo,signOut,complete}){
   <p>{step===1?'Your matches can see your username and picture.':'Give your matches a conversation starter.'}</p>
   {step===1&&<>
    <label className="username-field">Username<input form="setup-form" required autoComplete="nickname" placeholder="Choose a username" minLength={2} maxLength={40} value={name} onChange={e=>setName(e.target.value)}/></label>
-   <IdentityCard draft user={user} p={p} displayName={name.trim()} photo={picture} setPhoto={val=>{change(val);setAvatar(false)}}/>
-   {!picture&&<button type="button" className="use-avatar" disabled={!valid} onClick={()=>setAvatar(true)}>Use my initials instead</button>}
+   <IdentityCard draft user={user} p={p} displayName={name.trim()} photo={picture} setPhoto={change}/>
+   {!picture&&<p className="avatar-note">Photo optional. We’ll use your initials.</p>}
   </>}
   <form id="setup-form" onSubmit={submit}>
    {step===1&&!p?.age_confirmed_at&&<label className="check"><input type="checkbox" checked={adult} required onChange={e=>confirm(e.target.checked)}/> I confirm that I am 18 or older.</label>}
@@ -78,7 +79,7 @@ export default function Onboarding({user,profile,photo,signOut,complete}){
    {error&&<p role="alert">{error}</p>}
    <div className="setup-actions">
     {step===2&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>{tell('');go(1)}}><ArrowLeft size={17}/>Back</button>}
-    <button className="btn primary" type="submit" disabled={busy||!valid||!picture||!adult||step===2&&selected.length!==3}>
+    <button className="btn primary" type="submit" disabled={busy||!valid||!adult||step===2&&selected.length!==3}>
      {busy?'Saving…':step===1?'Continue':'Finish setup'}<ArrowRight size={17}/>
     </button>
    </div>
