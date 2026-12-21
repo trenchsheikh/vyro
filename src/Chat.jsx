@@ -40,29 +40,32 @@ function Introduction({peer,matchId,playing}){
  </div>
 }
 export function SkipButton({compact,session,locked,onFailure}){
+ const skipAt=session.skipAt
+ const waiting=!Number.isFinite(skipAt)
  const [remaining,setRemaining]=useState(3)
  const [pending,setPending]=useState(false)
  useEffect(()=>{
+  if(waiting)return
   let timer
   function tick(){
-   const ms=session.skipAt-performance.now()
+   const ms=skipAt-performance.now()
    const n=Math.max(0,Math.ceil(ms/1000))
    setRemaining(n)
    if(n>0)timer=setTimeout(tick,ms-(n-1)*1000+1)
   }
   tick()
   return ()=>clearTimeout(timer)
- },[session])
+ },[session,skipAt,waiting])
  async function skip(){
-  if(session.closed||locked||pending||session.skipping||performance.now()<session.skipAt)return
+  if(waiting||session.closed||locked||pending||session.skipping||performance.now()<session.skipAt)return
   setPending(true)
   try{await session.requestSkip();if(session.skipped)track('skip')}
   catch{if(!session.closed){session.wake?.();onFailure?.("Couldn’t skip. Please try again.")}}
   finally{setPending(false)}
  }
- return <button className={compact?'skip skip-match':'skip-match'} disabled={!!remaining||pending||locked}
-   aria-label={remaining?'Skip in '+remaining+' seconds':'Skip'} onClick={skip}>
-   {remaining?'Skip '+remaining:pending?'…':'Skip'}{!remaining&&!pending&&<SkipForward size={16}/>}
+ return <button className={compact?'skip skip-match':'skip-match'} disabled={waiting||!!remaining||pending||locked}
+   aria-label={waiting?'Waiting for video':remaining?'Skip in '+remaining+' seconds':'Skip'} onClick={skip}>
+   {waiting?'Skip …':remaining?'Skip '+remaining:pending?'…':'Skip'}{!remaining&&!pending&&<SkipForward size={16}/>}
  </button>
 }
 
@@ -166,8 +169,35 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  }
  function play(s,stream){
   const el=remote.current
-  if(!s||s.closed||!el||!stream)return
-  if(el.srcObject!==stream)el.srcObject=stream
+  if(!s||s.closed||session.current!==s||!el||!stream)return
+  if(el.srcObject!==stream){
+   s.cancelFrame?.()
+   el.srcObject=stream
+   // WebRTC can deliver audio well before the first visible video frame.
+   if(!s.videoShown){
+    let active=true,frame
+    const events=['playing','loadeddata','resize','timeupdate']
+    s.cancelFrame=()=>{
+     active=false
+     if(frame!=null)el.cancelVideoFrameCallback?.(frame)
+     for(const event of events)el.removeEventListener(event,present)
+     s.cancelFrame=null
+    }
+    function present(){
+     if(!active||s.closed||session.current!==s||el.srcObject!==stream)return
+     if(el.paused||el.readyState<2||!el.videoWidth||!el.videoHeight){
+      if(el.requestVideoFrameCallback)frame=el.requestVideoFrameCallback(present)
+      return
+     }
+     s.cancelFrame()
+     s.videoShown=true
+     s.skipAt=performance.now()+3000
+     show(true)
+    }
+    if(el.requestVideoFrameCallback)frame=el.requestVideoFrameCallback(present)
+    else for(const event of events)el.addEventListener(event,present)
+   }
+  }
   el.play().then(()=>{if(!s.closed)unlock(false)}).catch(()=>{if(!s.closed)unlock(true)})
  }
  function matched(s,data){
@@ -175,7 +205,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   const fail=message=>{if(!s.closed){if(s.connectionFailed)return s.connectionFailed(message);track('network_error');finish(message)}}
   if(!s.id){
    s.id=data.match_id
-   s.skipAt=performance.now()+3000
+   s.skipAt=Infinity
    s.games=cup?.hub||arcade(data.initiator)
    s.introAge=introAge
    s.onAge=value=>{if(!s.closed&&session.current===s)setPeer(prev=>prev?{...prev,introAge:value}:prev)}
@@ -245,6 +275,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
   if(!s)return
   session.current=null
   s.closed=true
+  s.cancelFrame?.()
   clearTimeout(s.timer)
   clearInterval(s.check)
   s.games?.dispose()
@@ -424,7 +455,7 @@ export default function Chat({profile,user,guest,openAuth,refresh,country,setCou
  <div style={{maxHeight:'42vh',overflow:'auto'}}>{recent.map(r=><button className="btn secondary" key={r.match} onClick={()=>{setRecent(null);openSafety('report',r.match)}}>{new Date(r.started).toLocaleString()}</button>)}</div>
  <button className="btn" onClick={()=>setRecent(null)}>Close</button></dialog>}
  {stage==='talk'&&!compact&&<button className="expand-call" aria-label={expanded?"Exit full screen":"Full screen"} onClick={expand}>{expanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>}
- <video ref={remote} muted={local} playsInline autoPlay onPlaying={e=>{if(e.currentTarget.srcObject)show(true)}}/>
+ <video ref={remote} muted={local} playsInline autoPlay/>
  {stage==='talk'?<Introduction key={session.current?.id||session.current?.key} peer={peer} matchId={session.current?.id} playing={seen||blocked}/>:<MatchGlobe stage={stage}/>}
  {stage==='talk'&&<Overlays messages={messages} name={peer.display_name} compact={panel!=='history'}/>}
  {blocked&&<button className="btn primary" onClick={()=>play(session.current,remote.current.srcObject)}>Play call</button>}
